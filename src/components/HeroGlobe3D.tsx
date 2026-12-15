@@ -264,9 +264,7 @@ export function HeroGlobe3D() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [selectedCountry, setSelectedCountry] = useState<string>(
-    "United States of America",
-  );
+  const [selectedCountry, setSelectedCountry] = useState<string>("");
   const [query, setQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
 
@@ -624,15 +622,13 @@ export function HeroGlobe3D() {
         }
         if (!anyVisible) continue;
 
-        ctx.fillStyle = isSelected
-          ? "rgba(245, 154, 26, 0.72)"
-          : "rgba(56, 134, 214, 0.48)";
+        ctx.fillStyle = "rgba(56, 134, 214, 0.48)";
         ctx.fill();
 
         ctx.strokeStyle = isSelected
-          ? "rgba(255, 224, 160, 0.95)"
+          ? "rgba(255, 224, 160, 0.9)"
           : "rgba(164, 212, 255, 0.42)";
-        ctx.lineWidth = isSelected ? 1.35 : 0.75;
+        ctx.lineWidth = isSelected ? 1.25 : 0.75;
         ctx.stroke();
       }
 
