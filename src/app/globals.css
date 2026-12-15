@@ -1,0 +1,152 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  --navy: #0b1f3a;
+  --navy-deep: #071324;
+  --navy-mid: #12315a;
+  --amber: #f59a1a;
+  --amber-ink: #1a1205;
+  --background: #f5f7fb;
+  --foreground: #122033;
+  --card: #ffffff;
+  --card-foreground: #122033;
+  --popover: #ffffff;
+  --popover-foreground: #122033;
+  --primary: #0b1f3a;
+  --primary-foreground: #ffffff;
+  --secondary: #eef2f8;
+  --secondary-foreground: #122033;
+  --muted: #eef2f8;
+  --muted-foreground: #5b6b7f;
+  --accent: #f59a1a;
+  --accent-foreground: #1a1205;
+  --destructive: #c62828;
+  --border: #d9e1ec;
+  --input: #d9e1ec;
+  --ring: #f59a1a;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scroll-behavior: smooth;
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+}
+
+/* 3D depth & hero atmosphere utilities */
+.hero-surface {
+  background:
+    radial-gradient(ellipse 65% 55% at 75% 42%, rgba(245, 154, 26, 0.16), transparent 65%),
+    radial-gradient(ellipse 60% 60% at 20% 80%, rgba(56, 130, 246, 0.18), transparent 65%),
+    linear-gradient(145deg, #061121 0%, #0d2445 52%, #0a1b34 100%);
+}
+
+.hero-grid-floor {
+  background-image:
+    linear-gradient(to right, rgba(148, 184, 232, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 184, 232, 0.08) 1px, transparent 1px);
+  background-size: 48px 48px;
+  transform: perspective(700px) rotateX(68deg) scale(1.8);
+  transform-origin: center bottom;
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.65), transparent 72%);
+}
+
+.stage-3d {
+  perspective: 1100px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.layer-z-sm {
+  transform: translateZ(16px);
+}
+
+.layer-z-md {
+  transform: translateZ(28px);
+}
+
+.layer-z-lg {
+  transform: translateZ(42px);
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 34px);
+  }
+  50% {
+    transform: translate3d(0, -8px, 44px);
+  }
+}
+
+@keyframes floatDelayed {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 28px);
+  }
+  50% {
+    transform: translate3d(0, 7px, 38px);
+  }
+}
+
+.animate-float-3d {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-float-3d-delayed {
+  animation: floatDelayed 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-3d,
+  .animate-float-3d-delayed {
+    animation: none;
+  }
+}

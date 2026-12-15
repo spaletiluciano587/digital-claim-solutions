@@ -1,0 +1,459 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import {
+  Bitcoin,
+  Check,
+  ChevronDown,
+  Headset,
+  MessageCircle,
+  Search,
+  ShieldCheck,
+  Snowflake,
+  Upload,
+  UserPlus,
+} from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { SiteHeader } from "@/components/SiteHeader";
+import { HeroGlobe3D } from "@/components/HeroGlobe3D";
+import { Tilt3DCard } from "@/components/Tilt3DCard";
+import {
+  LiveSupportChat,
+  openLiveSupportChat,
+} from "@/components/LiveSupportChat";
+
+const services = [
+  {
+    icon: Search,
+    title: "Transaction tracing",
+    text: "We follow the movement of funds across wallets, exchanges and blockchains to map where your assets went.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Case investigation",
+    text: "Our experienced investigators review every detail you share and build a clear, evidence-based case file.",
+  },
+  {
+    icon: Snowflake,
+    title: "Locate & freeze",
+    text: "Working with international law enforcement, including INTERPOL channels, we pursue having traced funds frozen so they can be claimed.",
+  },
+];
+
+const steps = [
+  {
+    icon: UserPlus,
+    title: "Create your account",
+    text: "Register in under a minute with just your name and email.",
+  },
+  {
+    icon: Upload,
+    title: "Share your case",
+    text: "Describe what happened and upload screenshots or photos that help our investigation.",
+  },
+  {
+    icon: MessageCircle,
+    title: "Talk to our team",
+    text: "Follow progress and chat with a live human investigator any time.",
+  },
+];
+
+const networks = [
+  "Bitcoin",
+  "Ethereum",
+  "Tron",
+  "BNB Chain",
+  "Solana",
+  "USDT & USDC",
+];
+
+const evidenceItems = [
+  { id: "hash", label: "A transaction hash or ID" },
+  { id: "wallet", label: "Wallet addresses you sent to or received from" },
+  { id: "amount", label: "The approximate amount and date" },
+  { id: "screens", label: "Screenshots of chats, emails, or the exchange" },
+  { id: "story", label: "A short description of what happened" },
+];
+
+const faqs = [
+  {
+    q: "Do you guarantee I will get my crypto back?",
+    a: "No. Tracing shows where funds moved and builds the evidence file. Whether assets can be frozen or returned depends on the exchanges, the destination, and the authorities involved. We tell you what the trace shows, including when recovery is unlikely.",
+  },
+  {
+    q: "What should I send with my case?",
+    a: "Transaction hashes, wallet addresses, amounts, dates, and screenshots of the conversation or platform. The checklist on this page shows what helps most. You can still open a case if you only have part of that.",
+  },
+  {
+    q: "How do I follow the investigation?",
+    a: "After you create an account and submit your case, you can message a live human support specialist from your client area or right on this page.",
+  },
+  {
+    q: "Can you freeze a wallet yourselves?",
+    a: "We do not control wallets or exchanges. A freeze has to come from the platform holding the funds or from law enforcement. Our work is the trace and the case file used to request that.",
+  },
+  {
+    q: "Which assets can you trace?",
+    a: "We regularly trace Bitcoin, Ethereum, Tron, BNB Chain, Solana, and major stablecoins such as USDT and USDC. If your asset is not listed, include the network name when you open the case.",
+  },
+];
+
+export default function HomePage() {
+  const [checked, setChecked] = useState<string[]>([]);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const readyCount = checked.length;
+
+  function toggleEvidence(id: string) {
+    setChecked((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id],
+    );
+  }
+
+  return (
+    <>
+      <SiteHeader />
+
+      <main className="flex-1">
+        {/* 3D Hero Section */}
+        <section className="hero-surface relative overflow-hidden text-white">
+          <div
+            aria-hidden="true"
+            className="hero-grid-floor pointer-events-none absolute inset-x-0 bottom-0 h-72"
+          />
+
+          <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 lg:grid-cols-[1.04fr_0.96fr] lg:gap-8 lg:py-24">
+            <div>
+              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#f59a1a]/45 bg-[#f59a1a]/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#f59a1a]">
+                Crypto fraud investigation
+              </p>
+              <h1 className="max-w-3xl font-display text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.55rem]">
+                Every transaction leaves a trail. We follow it.
+              </h1>
+              <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/80">
+                Digital Claim Solutions traces crypto transactions and
+                investigates client cases, working to get lost funds found,
+                frozen and ready for you to claim.
+              </p>
+              <div className="mt-9 flex flex-wrap gap-3">
+                <Link
+                  href="/account"
+                  className={buttonVariants({
+                    size: "lg",
+                    className:
+                      "h-11 rounded-xl bg-[#f59a1a] px-6 text-sm font-semibold text-[#1a1205] shadow-[0_10px_30px_-10px_rgba(245,154,26,0.7)] hover:bg-[#e58e12]",
+                  })}
+                >
+                  Open a case
+                </Link>
+                <Link
+                  href="/account"
+                  className={buttonVariants({
+                    size: "lg",
+                    variant: "outline",
+                    className:
+                      "h-11 rounded-xl border-white/30 bg-white/5 px-5 text-sm font-semibold text-white hover:bg-white/12 hover:text-white",
+                  })}
+                >
+                  Client account
+                </Link>
+                <Button
+                  type="button"
+                  size="lg"
+                  variant="ghost"
+                  onClick={openLiveSupportChat}
+                  className="h-11 rounded-xl px-4 text-sm font-semibold text-white hover:bg-white/10 hover:text-white"
+                >
+                  <Headset className="mr-1.5 h-4 w-4 text-[#f59a1a]" />
+                  Ask live support
+                </Button>
+              </div>
+            </div>
+
+            <HeroGlobe3D />
+          </div>
+        </section>
+
+        {/* Networks Strip */}
+        <section className="border-b bg-white">
+          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              Networks we trace
+            </p>
+            <ul className="flex flex-wrap gap-2">
+              {networks.map((network) => (
+                <li
+                  key={network}
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1.5 text-sm font-semibold text-foreground shadow-2xs transition duration-200 hover:-translate-y-0.5 hover:border-[#f59a1a]/60 hover:shadow-md"
+                >
+                  <Bitcoin
+                    className="h-3.5 w-3.5 text-[#f59a1a]"
+                    aria-hidden="true"
+                  />
+                  {network}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* What We Do — 3D Tilt Cards */}
+        <section className="mx-auto max-w-6xl px-4 py-20">
+          <h2 className="font-display text-3xl font-bold tracking-tight text-[#0b1f3a]">
+            What we do
+          </h2>
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            {services.map((s) => (
+              <Tilt3DCard
+                key={s.title}
+                className="rounded-2xl border border-border bg-white p-7 shadow-[0_14px_34px_-22px_rgba(11,31,58,0.4)] hover:border-[#f59a1a]/45 hover:shadow-[0_26px_54px_-22px_rgba(11,31,58,0.35)]"
+              >
+                <div className="layer-z-md inline-grid h-12 w-12 place-items-center rounded-xl bg-[#f59a1a]/12 text-[#f59a1a] shadow-xs">
+                  <s.icon className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <h3 className="layer-z-sm mt-5 font-display text-xl font-semibold text-[#0b1f3a]">
+                  {s.title}
+                </h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+                  {s.text}
+                </p>
+              </Tilt3DCard>
+            ))}
+          </div>
+        </section>
+
+        {/* How It Works — 3D Elevated Steps */}
+        <section className="bg-secondary/90">
+          <div className="mx-auto max-w-6xl px-4 py-20">
+            <h2 className="font-display text-3xl font-bold tracking-tight text-[#0b1f3a]">
+              How it works
+            </h2>
+            <ol className="mt-10 grid gap-6 md:grid-cols-3">
+              {steps.map((s, i) => (
+                <li key={s.title}>
+                  <Tilt3DCard
+                    maxTilt={6}
+                    className="rounded-2xl border border-border/90 bg-white/90 p-6 shadow-sm"
+                  >
+                    <span className="layer-z-md block font-display text-5xl font-bold text-[#0b1f3a]/15">
+                      0{i + 1}
+                    </span>
+                    <h3 className="layer-z-sm mt-3 flex items-center gap-2 font-display text-xl font-semibold text-[#0b1f3a]">
+                      <s.icon
+                        className="h-5 w-5 text-[#f59a1a]"
+                        aria-hidden="true"
+                      />
+                      {s.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                      {s.text}
+                    </p>
+                  </Tilt3DCard>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-10 flex flex-wrap gap-3">
+              <Link
+                href="/account"
+                className={buttonVariants({
+                  size: "lg",
+                  className:
+                    "h-11 rounded-xl bg-[#0b1f3a] px-6 text-sm font-semibold text-white hover:bg-[#13325c]",
+                })}
+              >
+                Create your account
+              </Link>
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                onClick={openLiveSupportChat}
+                className="h-11 rounded-xl bg-white px-5 text-sm font-semibold"
+              >
+                Chat with a human specialist
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        {/* Case Readiness Checklist */}
+        <section className="mx-auto max-w-6xl px-4 py-20">
+          <div className="grid gap-10 lg:grid-cols-[1.12fr_0.88fr] lg:items-start">
+            <div>
+              <h2 className="font-display text-3xl font-bold tracking-tight text-[#0b1f3a]">
+                See if your case is ready
+              </h2>
+              <p className="mt-3 max-w-xl text-muted-foreground">
+                Tick what you already have. You can open a case with any of
+                these. More evidence makes the trace faster and more precise.
+              </p>
+              <ul className="mt-7 space-y-3">
+                {evidenceItems.map((item) => {
+                  const isOn = checked.includes(item.id);
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => toggleEvidence(item.id)}
+                        aria-pressed={isOn}
+                        className={`flex w-full items-center gap-3.5 rounded-xl border bg-white px-4 py-3.5 text-left transition duration-150 ${
+                          isOn
+                            ? "border-[#f59a1a]/60 shadow-[0_0_0_3px_rgba(245,154,26,0.12)]"
+                            : "border-border hover:-translate-y-0.5 hover:border-[#f59a1a]/40 hover:shadow-xs"
+                        }`}
+                      >
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition ${
+                            isOn
+                              ? "border-[#f59a1a] bg-[#f59a1a] text-[#1a1205]"
+                              : "border-input bg-background"
+                          }`}
+                        >
+                          {isOn ? (
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          ) : null}
+                        </span>
+                        <span className="text-sm font-semibold text-foreground sm:text-base">
+                          {item.label}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div className="lg:sticky lg:top-24">
+              <Tilt3DCard
+                maxTilt={5}
+                className="rounded-2xl border border-border bg-white p-7 shadow-[0_18px_40px_-24px_rgba(11,31,58,0.45)]"
+              >
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Your checklist
+                </p>
+                <p className="layer-z-sm mt-3 font-display text-4xl font-bold text-[#0b1f3a]">
+                  {readyCount}
+                  <span className="text-2xl text-muted-foreground">
+                    {" "}
+                    / {evidenceItems.length}
+                  </span>
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  {readyCount === 0
+                    ? "Start with whatever you remember: a wallet address, a date, or a screenshot is enough to open the file."
+                    : readyCount < 3
+                      ? "You have a starting point. Add hashes or screenshots in the case form if you find them later."
+                      : "This is a strong file. Open the case and our team can start from what you already collected."}
+                </p>
+                <Link
+                  href="/account"
+                  className={buttonVariants({
+                    size: "lg",
+                    className:
+                      "mt-6 h-11 w-full rounded-xl bg-[#f59a1a] text-sm font-semibold text-[#1a1205] hover:bg-[#e58e12]",
+                  })}
+                >
+                  Open a case
+                </Link>
+              </Tilt3DCard>
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section className="border-t bg-secondary/90">
+          <div className="mx-auto max-w-3xl px-4 py-20">
+            <h2 className="font-display text-3xl font-bold tracking-tight text-[#0b1f3a]">
+              Questions before you start
+            </h2>
+            <div className="mt-8 divide-y rounded-2xl border border-border bg-white shadow-2xs">
+              {faqs.map((item, index) => {
+                const isOpen = openFaq === index;
+                return (
+                  <div key={item.q}>
+                    <button
+                      type="button"
+                      className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-foreground"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenFaq(isOpen ? null : index)}
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        className={`h-5 w-5 shrink-0 text-[#f59a1a] transition-transform ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {isOpen ? (
+                      <p className="px-5 pb-5 text-sm leading-relaxed text-muted-foreground">
+                        {item.a}
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Closing 3D CTA Banner */}
+        <section className="mx-auto max-w-6xl px-4 py-20">
+          <Tilt3DCard
+            maxTilt={4}
+            className="hero-surface overflow-hidden rounded-[2rem] px-6 py-14 text-center text-white shadow-[0_26px_64px_-24px_rgba(8,22,40,0.75)] sm:px-12"
+          >
+            <h2 className="layer-z-sm font-display text-3xl font-bold sm:text-4xl">
+              Bring us the trail. We will map it.
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-base text-white/80 sm:text-lg">
+              Create an account, tell us what happened, or start a live chat
+              with a human support specialist right now.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link
+                href="/account"
+                className={buttonVariants({
+                  size: "lg",
+                  className:
+                    "h-11 rounded-xl bg-[#f59a1a] px-6 text-sm font-semibold text-[#1a1205] hover:bg-[#e58e12]",
+                })}
+              >
+                Open a case
+              </Link>
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                onClick={openLiveSupportChat}
+                className="h-11 rounded-xl border-white/30 bg-white/5 px-5 text-sm font-semibold text-white hover:bg-white/12 hover:text-white"
+              >
+                <Headset className="mr-1.5 h-4 w-4 text-[#f59a1a]" />
+                Chat with live support
+              </Button>
+            </div>
+          </Tilt3DCard>
+        </section>
+      </main>
+
+      <footer className="border-t bg-white py-6 text-sm text-muted-foreground">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4">
+          <p>Digital Claim Solutions · digitalclaimsolutions.org</p>
+          <p className="flex items-center gap-3">
+            <Link href="/account" className="hover:text-[#0b1f3a]">
+              Client account
+            </Link>
+            <span>·</span>
+            <Link href="/admin" className="hover:text-[#0b1f3a]">
+              Admin panel
+            </Link>
+          </p>
+        </div>
+      </footer>
+
+      <LiveSupportChat sourcePage="home" />
+    </>
+  );
+}
