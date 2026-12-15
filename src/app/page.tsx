@@ -177,7 +177,7 @@ export default function HomePage() {
         </section>
 
         {/* Networks Strip */}
-        <section className="border-b bg-white">
+        <section className="border-b border-border/70 bg-background">
           <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               Networks we trace
@@ -186,7 +186,7 @@ export default function HomePage() {
               {networks.map((network) => (
                 <li
                   key={network}
-                  className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1.5 text-sm font-semibold text-foreground shadow-2xs transition duration-200 hover:-translate-y-0.5 hover:border-[#f59a1a]/60 hover:shadow-md"
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-white/80 px-3.5 py-1.5 text-sm font-semibold text-foreground shadow-2xs transition duration-200 hover:-translate-y-0.5 hover:border-[#f59a1a]/60 hover:shadow-md"
                 >
                   <Bitcoin
                     className="h-3.5 w-3.5 text-[#f59a1a]"
@@ -438,7 +438,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t bg-white py-6 text-sm text-muted-foreground">
+      <footer className="border-t border-border/70 bg-background py-6 text-sm text-muted-foreground">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4">
           <p>Digital Claim Solutions · digitalclaimsolutions.org</p>
           <p className="flex items-center gap-3">
