@@ -139,17 +139,17 @@ export default function HomePage() {
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
                 <Link
-                  href="/account"
+                  href="/register"
                   className={buttonVariants({
                     size: "lg",
                     className:
                       "h-11 rounded-xl bg-[#f59a1a] px-6 text-sm font-semibold text-[#1a1205] shadow-[0_10px_30px_-10px_rgba(245,154,26,0.7)] hover:bg-[#e58e12]",
                   })}
                 >
-                  Open a case
+                  Create account
                 </Link>
                 <Link
-                  href="/account"
+                  href="/login"
                   className={buttonVariants({
                     size: "lg",
                     variant: "outline",
@@ -157,7 +157,7 @@ export default function HomePage() {
                       "h-11 rounded-xl border-white/30 bg-white/5 px-5 text-sm font-semibold text-white hover:bg-white/12 hover:text-white",
                   })}
                 >
-                  Client account
+                  Client sign in
                 </Link>
                 <Button
                   type="button"
@@ -256,7 +256,7 @@ export default function HomePage() {
             </ol>
             <div className="mt-10 flex flex-wrap gap-3">
               <Link
-                href="/account"
+                href="/register"
                 className={buttonVariants({
                   size: "lg",
                   className:
@@ -348,7 +348,7 @@ export default function HomePage() {
                       : "This is a strong file. Open the case and our team can start from what you already collected."}
                 </p>
                 <Link
-                  href="/account"
+                  href="/register"
                   className={buttonVariants({
                     size: "lg",
                     className:
@@ -414,14 +414,14 @@ export default function HomePage() {
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
-                href="/account"
+                href="/register"
                 className={buttonVariants({
                   size: "lg",
                   className:
                     "h-11 rounded-xl bg-[#f59a1a] px-6 text-sm font-semibold text-[#1a1205] hover:bg-[#e58e12]",
                 })}
               >
-                Open a case
+                Create account
               </Link>
               <Button
                 type="button"

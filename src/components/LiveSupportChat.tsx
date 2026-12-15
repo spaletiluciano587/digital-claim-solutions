@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  CheckCircle2,
+  Clock,
   Headset,
   MessageCircle,
   Send,
   X,
-  CheckCircle2,
-  Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,15 +22,11 @@ interface ChatMessage {
 
 interface ChatSessionInfo {
   shortCode: string;
-  visitorName: string;
-  visitorEmail: string;
   sourcePage: string;
 }
 
 interface LiveSupportChatProps {
   sourcePage: "home" | "account";
-  defaultName?: string;
-  defaultEmail?: string;
 }
 
 export function openLiveSupportChat() {
@@ -39,31 +35,18 @@ export function openLiveSupportChat() {
   }
 }
 
-export function LiveSupportChat({
-  sourcePage,
-  defaultName = "",
-  defaultEmail = "",
-}: LiveSupportChatProps) {
+export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState<ChatSessionInfo | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [telegramConnected, setTelegramConnected] = useState<boolean | null>(
     null,
   );
-  const [visitorName, setVisitorName] = useState(defaultName);
-  const [visitorEmail, setVisitorEmail] = useState(defaultEmail);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [unreadCount, setUnreadCount] = useState(0);
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
-  const knownSupportCountRef = useRef(0);
-  const initializedRef = useRef(false);
-  const openRef = useRef(open);
-  useEffect(() => {
-    openRef.current = open;
-  }, [open]);
 
   const fetchMessages = useCallback(async () => {
     try {
@@ -77,34 +60,19 @@ export function LiveSupportChat({
       setSession(data.session);
       setMessages(data.messages);
       setTelegramConnected(data.telegramConnected);
-
-      const supportCount = data.messages.filter(
-        (m) => m.sender === "support",
-      ).length;
-      if (!initializedRef.current) {
-        knownSupportCountRef.current = supportCount;
-        initializedRef.current = true;
-      } else if (supportCount > knownSupportCountRef.current) {
-        if (!openRef.current) {
-          setUnreadCount(
-            (prev) => prev + (supportCount - knownSupportCountRef.current),
-          );
-        }
-        knownSupportCountRef.current = supportCount;
-      }
     } catch {
       // Keep UI responsive during transient network hiccups
     }
   }, []);
 
   useEffect(() => {
+    if (!open) return;
     const initialTimer = window.setTimeout(() => {
       void fetchMessages();
     }, 0);
-    const intervalMs = open ? 3500 : 15000;
     const id = window.setInterval(() => {
       void fetchMessages();
-    }, intervalMs);
+    }, 8000);
     return () => {
       window.clearTimeout(initialTimer);
       window.clearInterval(id);
@@ -114,7 +82,6 @@ export function LiveSupportChat({
   useEffect(() => {
     function handleOpen() {
       setOpen(true);
-      setUnreadCount(0);
     }
     window.addEventListener("dcs:open-support-chat", handleOpen);
     return () =>
@@ -140,8 +107,6 @@ export function LiveSupportChat({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           body: text,
-          visitorName: visitorName.trim() || defaultName,
-          visitorEmail: visitorEmail.trim() || defaultEmail,
           sourcePage,
         }),
       });
@@ -181,9 +146,8 @@ export function LiveSupportChat({
       {open ? (
         <section
           aria-label="Live human support chat"
-          className="flex h-[32rem] max-h-[calc(100vh-6rem)] w-[calc(100vw-2rem)] max-w-[23.5rem] flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-[0_24px_70px_-15px_rgba(11,31,58,0.35)]"
+          className="flex h-[31rem] max-h-[calc(100vh-6rem)] w-[calc(100vw-2rem)] max-w-[23.5rem] flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-[0_24px_70px_-15px_rgba(11,31,58,0.35)]"
         >
-          {/* Header */}
           <div className="flex items-start justify-between gap-3 bg-gradient-to-r from-[#0b1f3a] to-[#143563] px-4 py-3.5 text-white">
             <div className="flex items-center gap-3">
               <div className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/12 text-[#f59a1a]">
@@ -216,48 +180,26 @@ export function LiveSupportChat({
             </button>
           </div>
 
-          {/* Transparent status strip */}
           <div className="flex items-center gap-2 border-b bg-secondary/70 px-4 py-2 text-[11px] text-muted-foreground">
             {telegramConnected === false ? (
               <>
                 <Clock className="h-3.5 w-3.5 shrink-0 text-[#c97a00]" />
                 <span>
                   Preview mode: add Telegram secrets in App Secrets to route
-                  messages directly to your human support team.
+                  messages to your human support team.
                 </span>
               </>
             ) : (
               <>
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                 <span>
-                  Direct to a human specialist on Telegram (no automated bot).
+                  Forwarded directly to a human specialist on Telegram. Do not
+                  share passwords in chat.
                 </span>
               </>
             )}
           </div>
 
-          {/* Optional visitor info before first message */}
-          {!session && sourcePage === "home" ? (
-            <div className="grid grid-cols-2 gap-2 border-b bg-white px-4 py-2.5">
-              <Input
-                value={visitorName}
-                onChange={(e) => setVisitorName(e.target.value)}
-                placeholder="Your name (optional)"
-                aria-label="Your name"
-                className="h-8 text-xs"
-              />
-              <Input
-                value={visitorEmail}
-                onChange={(e) => setVisitorEmail(e.target.value)}
-                placeholder="Email (optional)"
-                type="email"
-                aria-label="Your email"
-                className="h-8 text-xs"
-              />
-            </div>
-          ) : null}
-
-          {/* Messages */}
           <div className="flex-1 space-y-3 overflow-y-auto bg-[#f7f9fc] px-4 py-3.5">
             {messages.length === 0 ? (
               <div className="rounded-xl border border-border bg-white p-3.5 text-sm text-muted-foreground shadow-2xs">
@@ -265,9 +207,8 @@ export function LiveSupportChat({
                   Need help with a case or your account?
                 </p>
                 <p className="mt-1 text-xs leading-relaxed">
-                  Write your question below. It goes directly to a live human
-                  member of our support team on Telegram, and their reply will
-                  appear right here.
+                  Write your question below. A live human member of our support
+                  team receives it on Telegram and replies right here.
                 </p>
               </div>
             ) : (
@@ -308,7 +249,6 @@ export function LiveSupportChat({
             </p>
           ) : null}
 
-          {/* Composer */}
           <form
             onSubmit={handleSend}
             className="flex items-center gap-2 border-t bg-white p-3"
@@ -336,10 +276,7 @@ export function LiveSupportChat({
 
       <button
         type="button"
-        onClick={() => {
-          setOpen((prev) => !prev);
-          setUnreadCount(0);
-        }}
+        onClick={() => setOpen((prev) => !prev)}
         className="group relative flex items-center gap-2.5 rounded-full bg-[#0b1f3a] px-4 py-3 text-sm font-semibold text-white shadow-[0_16px_40px_-8px_rgba(11,31,58,0.55)] ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-[#122e55]"
       >
         <span className="relative flex h-2.5 w-2.5">
@@ -348,11 +285,6 @@ export function LiveSupportChat({
         </span>
         <MessageCircle className="h-4 w-4 text-[#f59a1a]" aria-hidden="true" />
         <span>Live Support</span>
-        {unreadCount > 0 ? (
-          <span className="ml-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#f59a1a] px-1.5 text-[11px] font-bold text-[#1a1205]">
-            {unreadCount}
-          </span>
-        ) : null}
       </button>
     </div>
   );

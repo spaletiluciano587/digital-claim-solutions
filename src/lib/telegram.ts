@@ -38,8 +38,6 @@ export function isTelegramConfigured(): boolean {
 
 export async function forwardVisitorMessageToTelegram(params: {
   shortCode: string;
-  visitorName: string;
-  visitorEmail: string;
   sourcePage: string;
   body: string;
 }): Promise<number | null> {
@@ -48,18 +46,14 @@ export async function forwardVisitorMessageToTelegram(params: {
 
   const pageLabel =
     params.sourcePage === "account" ? "Client Account" : "Main Page";
-  const contact = params.visitorEmail
-    ? `${params.visitorName} (${params.visitorEmail})`
-    : params.visitorName;
 
   const text = [
     `Live Support [#${params.shortCode}]`,
-    `From: ${contact}`,
-    `Page: ${pageLabel}`,
+    `Source: ${pageLabel}`,
     "",
     params.body,
     "",
-    `Reply to this message in Telegram (or type #${params.shortCode} followed by your reply) to answer live.`,
+    `Reply to this message in Telegram (or start with #${params.shortCode}) to answer live.`,
   ].join("\n");
 
   const controller = new AbortController();
@@ -103,7 +97,7 @@ export async function syncTelegramReplies(): Promise<void> {
     `update telegram_sync_state
      set last_synced_at = now()
      where id = 1
-       and last_synced_at < now() - interval '2 seconds'
+       and last_synced_at < now() - interval '8 seconds'
      returning last_update_id`,
   );
   if (lockRows.length === 0) return;
@@ -176,7 +170,9 @@ export async function syncTelegramReplies(): Promise<void> {
     }
 
     if (!sessionId) {
-      const prefixMatch = replyText.match(/^(?:\/reply\s+|#)([A-Za-z0-9]{4,12})[:\s-]+([\s\S]+)$/);
+      const prefixMatch = replyText.match(
+        /^(?:\/reply\s+|#)([A-Za-z0-9]{4,12})[:\s-]+([\s\S]+)$/,
+      );
       if (prefixMatch) {
         const matched = await sql<{ id: string }>(
           "select id from chat_sessions where upper(short_code) = upper($1) limit 1",
@@ -197,10 +193,11 @@ export async function syncTelegramReplies(): Promise<void> {
     );
     if (existing.length > 0) continue;
 
-    const humanName = [msg.from?.first_name, msg.from?.last_name]
-      .filter((part): part is string => Boolean(part && part.trim()))
-      .join(" ")
-      .trim() || "Support Specialist";
+    const humanName =
+      [msg.from?.first_name, msg.from?.last_name]
+        .filter((part): part is string => Boolean(part && part.trim()))
+        .join(" ")
+        .trim() || "Support Specialist";
 
     await sql(
       `insert into chat_messages (session_id, sender, sender_name, body, telegram_message_id)

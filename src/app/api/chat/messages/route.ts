@@ -17,8 +17,6 @@ import {
 interface SessionRow {
   id: string;
   short_code: string;
-  visitor_name: string;
-  visitor_email: string;
   source_page: string;
 }
 
@@ -38,7 +36,7 @@ async function getSessionByCookie(
     return null;
   }
   const rows = await sql<SessionRow>(
-    `select id, short_code, visitor_name, visitor_email, source_page
+    `select id, short_code, source_page
      from chat_sessions
      where token_hash = $1
      limit 1`,
@@ -75,8 +73,6 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     session: {
       shortCode: session.short_code,
-      visitorName: session.visitor_name,
-      visitorEmail: session.visitor_email,
       sourcePage: session.source_page,
     },
     messages: messages.map((m) => ({
@@ -92,18 +88,22 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   if (!verifySameOriginWrite(req)) {
-    return NextResponse.json({ error: "Forbidden request origin." }, { status: 403 });
+    return NextResponse.json(
+      { error: "Forbidden request origin." },
+      { status: 403 },
+    );
   }
 
   const payload = (await req.json().catch(() => null)) as {
     body?: unknown;
-    visitorName?: unknown;
-    visitorEmail?: unknown;
     sourcePage?: unknown;
   } | null;
 
   if (!payload || typeof payload.body !== "string") {
-    return NextResponse.json({ error: "Message text is required." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Message text is required." },
+      { status: 400 },
+    );
   }
 
   const body = payload.body.trim();
@@ -114,14 +114,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const rawName =
-    typeof payload.visitorName === "string" ? payload.visitorName.trim() : "";
-  const rawEmail =
-    typeof payload.visitorEmail === "string" ? payload.visitorEmail.trim() : "";
   const sourcePage = payload.sourcePage === "account" ? "account" : "home";
-
-  const cleanName = rawName.slice(0, 80);
-  const cleanEmail = rawEmail.slice(0, 120);
 
   let session = await getSessionByCookie(req);
   let newCookieToken: string | null = null;
@@ -142,34 +135,32 @@ export async function POST(req: NextRequest) {
     const id = generateSessionId();
     const shortCode = generateShortCode();
     const token = generateSessionToken();
-    const visitorName = cleanName || (sourcePage === "account" ? "Client" : "Visitor");
 
     const inserted = await sql<SessionRow>(
       `insert into chat_sessions (id, short_code, token_hash, visitor_name, visitor_email, source_page)
-       values ($1, $2, $3, $4, $5, $6)
-       returning id, short_code, visitor_name, visitor_email, source_page`,
-      [id, shortCode, hashToken(token), visitorName, cleanEmail, sourcePage],
+       values ($1, $2, $3, 'Visitor', '', $4)
+       returning id, short_code, source_page`,
+      [id, shortCode, hashToken(token), sourcePage],
     );
     session = inserted[0];
     newCookieToken = token;
   } else {
-    const updatedName = cleanName || session.visitor_name;
-    const updatedEmail = cleanEmail || session.visitor_email;
     await sql(
       `update chat_sessions
-       set visitor_name = $2, visitor_email = $3, source_page = $4, updated_at = now()
+       set source_page = $2, updated_at = now()
        where id = $1`,
-      [session.id, updatedName, updatedEmail, sourcePage],
+      [session.id, sourcePage],
     );
     session = {
       ...session,
-      visitor_name: updatedName,
-      visitor_email: updatedEmail,
       source_page: sourcePage,
     };
   }
 
-  const rateRows = await sql<{ recent_count: string | number; total_count: string | number }>(
+  const rateRows = await sql<{
+    recent_count: string | number;
+    total_count: string | number;
+  }>(
     `select
        count(*) filter (where sender = 'visitor' and created_at > now() - interval '5 minutes')::int as recent_count,
        count(*)::int as total_count
@@ -186,7 +177,7 @@ export async function POST(req: NextRequest) {
   }
   if (Number(rateRows[0]?.total_count ?? 0) >= 200) {
     return NextResponse.json(
-      { error: "This chat reached its message limit. Start a new thread if you need more help." },
+      { error: "This chat reached its message limit." },
       { status: 429 },
     );
   }
@@ -195,8 +186,6 @@ export async function POST(req: NextRequest) {
   const telegramMessageId = telegramConnected
     ? await forwardVisitorMessageToTelegram({
         shortCode: session.short_code,
-        visitorName: session.visitor_name,
-        visitorEmail: session.visitor_email,
         sourcePage: session.source_page,
         body,
       })
@@ -204,9 +193,9 @@ export async function POST(req: NextRequest) {
 
   const insertedMessages = await sql<MessageRow>(
     `insert into chat_messages (session_id, sender, sender_name, body, telegram_message_id)
-     values ($1, 'visitor', $2, $3, $4)
+     values ($1, 'visitor', 'You', $2, $3)
      returning id, sender, sender_name, body, created_at`,
-    [session.id, session.visitor_name, body, telegramMessageId],
+    [session.id, body, telegramMessageId],
   );
 
   const message = insertedMessages[0];
@@ -217,8 +206,6 @@ export async function POST(req: NextRequest) {
     forwardedToTelegram: telegramMessageId !== null,
     session: {
       shortCode: session.short_code,
-      visitorName: session.visitor_name,
-      visitorEmail: session.visitor_email,
       sourcePage: session.source_page,
     },
     message: {
