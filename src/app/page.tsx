@@ -129,8 +129,11 @@ export default function HomePage() {
               <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#f59a1a]/45 bg-[#f59a1a]/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#f59a1a]">
                 Crypto fraud investigation
               </p>
-              <h1 className="max-w-3xl font-display text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.55rem]">
-                Every transaction leaves a trail. We follow it.
+              <h1 className="max-w-3xl font-display text-3xl font-semibold leading-[1.12] tracking-[-0.03em] sm:text-5xl lg:text-[3.3rem]">
+                <span className="block">Every transaction leaves a trail.</span>
+                <span className="mt-1 block whitespace-nowrap">
+                  We follow it.
+                </span>
               </h1>
               <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/80">
                 Digital Claim Solutions traces crypto transactions and
