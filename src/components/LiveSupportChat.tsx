@@ -32,9 +32,6 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState<ChatSessionInfo | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [telegramConnected, setTelegramConnected] = useState<boolean | null>(
-    null,
-  );
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -48,11 +45,9 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
       const data = (await res.json()) as {
         session: ChatSessionInfo | null;
         messages: ChatMessage[];
-        telegramConnected: boolean;
       };
       setSession(data.session);
       setMessages(data.messages);
-      setTelegramConnected(data.telegramConnected);
     } catch {
       // Keep UI responsive during transient network hiccups
     }
@@ -116,9 +111,6 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
         return;
       }
       if (data.session) setSession(data.session);
-      if (typeof data.telegramConnected === "boolean") {
-        setTelegramConnected(data.telegramConnected);
-      }
       if (data.message) {
         setMessages((prev) => [...prev, data.message!]);
       }
