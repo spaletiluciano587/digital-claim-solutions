@@ -22,10 +22,10 @@ export function SiteHeader() {
           <Image
             src="/logo-globe.png"
             alt="Digital Claim Solutions"
-            width={40}
-            height={40}
+            width={56}
+            height={56}
             priority
-            className="h-10 w-10 rounded-xl object-contain bg-white p-0.5 shadow-sm ring-1 ring-border/70"
+            className="h-14 w-14 shrink-0 object-contain"
           />
           <span className="leading-tight">
             <strong className="block font-display text-[0.95rem] font-bold text-[#0b1f3a]">
