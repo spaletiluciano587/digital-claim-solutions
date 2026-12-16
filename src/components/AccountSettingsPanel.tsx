@@ -231,7 +231,7 @@ export function AccountSettingsPanel({
       }
       setDocsNotice(
         docType === "government_id"
-          ? "ID uploaded. Verification is pending admin review."
+          ? "ID uploaded successfully."
           : "Additional document uploaded.",
       );
       await loadDocuments();
@@ -431,9 +431,7 @@ export function AccountSettingsPanel({
           </h3>
         </div>
         <p className="text-sm text-muted-foreground">
-          Upload a government-issued ID (driver license or national ID). After
-          upload, status becomes <strong>pending</strong> until admin marks it
-          verified.
+          Upload a government-issued ID (driver license or national ID).
         </p>
 
         <label className="mt-4 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-[#0b1f3a]/25 bg-white px-4 py-5 text-sm">
