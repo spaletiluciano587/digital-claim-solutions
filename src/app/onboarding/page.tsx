@@ -217,10 +217,14 @@ export default function OnboardingPage() {
                 </label>
 
                 <label className="grid gap-1.5 text-sm font-medium">
-                  Phone number
+                  <span>
+                    Phone number{" "}
+                    <span className="font-normal text-muted-foreground">
+                      (optional)
+                    </span>
+                  </span>
                   <Input
                     type="tel"
-                    required
                     maxLength={30}
                     autoComplete="tel"
                     value={phone}

@@ -436,7 +436,7 @@ export default function AccountPage() {
                     Phone number
                   </dt>
                   <dd className="mt-1 font-medium text-foreground">
-                    {client.phone}
+                    {client.phone || "Not provided"}
                   </dd>
                 </div>
 

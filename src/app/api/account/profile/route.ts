@@ -64,9 +64,9 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
-  if (phone.length < 6 || phone.length > 30) {
+  if (phone.length > 0 && (phone.length < 6 || phone.length > 30)) {
     return NextResponse.json(
-      { error: "Enter a valid phone number." },
+      { error: "Enter a valid phone number, or leave it blank." },
       { status: 400 },
     );
   }
