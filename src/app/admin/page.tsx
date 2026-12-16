@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { MessageSquareReply } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { LockKeyhole, MessageSquareReply } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,6 +24,12 @@ export default function AdminPage() {
     getDemoAccountSnapshot,
     getServerAccountSnapshot,
   );
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [configured, setConfigured] = useState(true);
+  const [adminPassword, setAdminPassword] = useState("");
+  const [unlockError, setUnlockError] = useState("");
+  const [unlocking, setUnlocking] = useState(false);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState<{
     assetId?: AssetId;
@@ -41,6 +47,66 @@ export default function AdminPage() {
   const noteInput = draft.note ?? account.note;
 
   const asset = getAssetMeta(account.assetId);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadSession() {
+      try {
+        const res = await fetch("/api/admin/session", { cache: "no-store" });
+        const data = (await res.json()) as {
+          configured?: boolean;
+          authenticated?: boolean;
+        };
+        if (cancelled) return;
+        setConfigured(Boolean(data.configured));
+        setAuthenticated(Boolean(data.authenticated));
+      } catch {
+        if (!cancelled) {
+          setConfigured(false);
+          setAuthenticated(false);
+        }
+      } finally {
+        if (!cancelled) setAuthLoading(false);
+      }
+    }
+    void loadSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handleUnlock(e: React.FormEvent) {
+    e.preventDefault();
+    setUnlocking(true);
+    setUnlockError("");
+    try {
+      const res = await fetch("/api/admin/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: adminPassword }),
+      });
+      const data = (await res.json()) as { error?: string; authenticated?: boolean };
+      if (!res.ok) {
+        setUnlockError(data.error || "Could not unlock admin.");
+        return;
+      }
+      setAuthenticated(Boolean(data.authenticated));
+      setAdminPassword("");
+    } catch {
+      setUnlockError("Network error while unlocking. Please try again.");
+    } finally {
+      setUnlocking(false);
+    }
+  }
+
+  async function handleLock() {
+    try {
+      await fetch("/api/admin/session", { method: "DELETE" });
+    } catch {
+      // Ignore network failures; local UI still locks.
+    }
+    setAuthenticated(false);
+  }
 
   function persist(next: DemoAccountState) {
     saveDemoAccount(next);
@@ -166,18 +232,89 @@ export default function AdminPage() {
     account.note ? "Note saved" : "",
   ].filter(Boolean);
 
+  if (authLoading) {
+    return (
+      <>
+        <SiteHeader />
+        <main className="mx-auto w-full max-w-md flex-1 px-4 py-16">
+          <div className="h-40 animate-pulse rounded-2xl border bg-white" />
+        </main>
+      </>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <>
+        <SiteHeader />
+        <main className="mx-auto w-full max-w-md flex-1 px-4 py-16">
+          <section className="rounded-2xl border border-border bg-white p-7 shadow-sm">
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#0b1f3a] text-[#f59a1a]">
+              <LockKeyhole className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h1 className="mt-4 text-center font-display text-2xl font-bold text-[#0b1f3a]">
+              Admin unlock
+            </h1>
+            <p className="mt-2 text-center text-sm text-muted-foreground">
+              {configured
+                ? "Enter the admin password to open account controls."
+                : "Set the ADMIN_PASSWORD app secret before unlocking this panel."}
+            </p>
+            {configured ? (
+              <form className="mt-6 space-y-3" onSubmit={handleUnlock}>
+                <Input
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Admin password"
+                  value={adminPassword}
+                  onChange={(e) => setAdminPassword(e.target.value)}
+                  className="h-11 bg-white"
+                  required
+                />
+                {unlockError ? (
+                  <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+                    {unlockError}
+                  </p>
+                ) : null}
+                <Button
+                  type="submit"
+                  disabled={unlocking}
+                  className="h-11 w-full rounded-xl bg-[#0b1f3a] text-sm font-semibold text-white hover:bg-[#13325c]"
+                >
+                  {unlocking ? "Unlocking…" : "Unlock admin"}
+                </Button>
+              </form>
+            ) : null}
+          </section>
+        </main>
+      </>
+    );
+  }
+
   return (
     <>
       <SiteHeader />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 pb-20">
         <div className="mb-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            Admin controls
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-[#0b1f3a] sm:text-4xl">
-            Account details
-          </h1>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Admin controls
+              </p>
+              <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-[#0b1f3a] sm:text-4xl">
+                Account details
+              </h1>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleLock()}
+              className="h-9 rounded-lg bg-white px-3.5"
+            >
+              Lock admin
+            </Button>
+          </div>
           <p className="mt-3 rounded-xl border border-[#f59a1a]/35 bg-[#f59a1a]/10 px-4 py-2.5 text-sm text-[#7a4a00]">
             Save an amount, wallet address, and note for the client, then
             confirm withdrawal addresses before funds can be withdrawn.

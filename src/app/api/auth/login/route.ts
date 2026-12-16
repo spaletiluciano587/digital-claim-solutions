@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { createClientSessionCookie, mapClientRow } from "@/lib/client-auth";
 import {
+  getRequestIpHash,
   hashToken,
   verifyPassword,
   verifySameOriginWrite,
@@ -41,7 +42,9 @@ export async function POST(req: NextRequest) {
   }
 
   const emailHash = hashToken(email);
-  const attempts = await sql<{ count: string | number }>(
+  const ipHash = getRequestIpHash(req);
+
+  const attemptsByEmail = await sql<{ count: string | number }>(
     `select count(*)::int as count
      from auth_attempts
      where email_hash = $1
@@ -49,7 +52,22 @@ export async function POST(req: NextRequest) {
        and created_at > now() - interval '15 minutes'`,
     [emailHash],
   );
-  if (Number(attempts[0]?.count ?? 0) >= 12) {
+  if (Number(attemptsByEmail[0]?.count ?? 0) >= 12) {
+    return NextResponse.json(
+      { error: "Too many sign-in attempts. Wait a few minutes and try again." },
+      { status: 429 },
+    );
+  }
+
+  const attemptsByIp = await sql<{ count: string | number }>(
+    `select count(*)::int as count
+     from auth_attempts
+     where ip_hash = $1
+       and action = 'login'
+       and created_at > now() - interval '15 minutes'`,
+    [ipHash],
+  );
+  if (Number(attemptsByIp[0]?.count ?? 0) >= 30) {
     return NextResponse.json(
       { error: "Too many sign-in attempts. Wait a few minutes and try again." },
       { status: 429 },
@@ -57,8 +75,8 @@ export async function POST(req: NextRequest) {
   }
 
   await sql(
-    "insert into auth_attempts (email_hash, action) values ($1, 'login')",
-    [emailHash],
+    "insert into auth_attempts (email_hash, action, ip_hash) values ($1, 'login', $2)",
+    [emailHash, ipHash],
   );
 
   const rows = await sql<{
