@@ -487,16 +487,49 @@ export default function AdminPage() {
           </section>
 
           <section className="rounded-2xl border border-border bg-white p-6 shadow-2xs">
+            <div className="mb-5">
+              <label className="grid gap-1.5 text-sm font-medium">
+                Choose client
+                <select
+                  value={selectedId ?? ""}
+                  onChange={(e) => {
+                    const next = registeredClients.find(
+                      (client) => client.id === e.target.value,
+                    );
+                    if (next) handleSelectClient(next);
+                    else {
+                      setSelectedId(null);
+                      setDraft(balancesToDraft(EMPTY_BALANCES));
+                    }
+                  }}
+                  className="h-11 rounded-lg border border-input bg-white px-3 text-sm"
+                >
+                  <option value="">Select a registered client…</option>
+                  {registeredClients.map((client) => (
+                    <option key={client.id} value={client.id}>
+                      {(client.fullName || "Half registration") +
+                        " — " +
+                        client.email}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Or click a client card on the left. Then enter amounts below and
+                press Save.
+              </p>
+            </div>
+
             {!selectedClient ? (
               <div className="rounded-xl border border-dashed bg-background/50 p-6 text-sm text-muted-foreground">
-                Select a client on the left to enter EUR, USD, CAD, GBP and
-                crypto amounts manually.
+                Choose a client above to enter EUR, USD, CAD, GBP and crypto
+                amounts manually.
               </div>
             ) : (
               <form onSubmit={handleSaveBalances} className="space-y-5">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    Selected client
+                    Editing balances for
                   </p>
                   <h2 className="mt-1 font-display text-2xl font-semibold text-[#0b1f3a]">
                     {selectedClient.fullName || "Incomplete profile"}
