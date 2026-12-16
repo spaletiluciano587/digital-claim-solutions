@@ -9,7 +9,6 @@ const navLinks = [
   { href: "/account", label: "Client account" },
   { href: "/register", label: "Create account" },
   { href: "/login", label: "Sign in" },
-  { href: "/admin", label: "Admin" },
 ];
 
 export function SiteHeader() {

@@ -449,8 +449,8 @@ export default function HomePage() {
               Client account
             </Link>
             <span>·</span>
-            <Link href="/admin" className="hover:text-[#0b1f3a]">
-              Admin panel
+            <Link href="/login" className="hover:text-[#0b1f3a]">
+              Sign in
             </Link>
           </p>
         </div>
