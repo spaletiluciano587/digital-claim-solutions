@@ -99,8 +99,6 @@ export async function forwardVisitorMessageToTelegram(params: {
     `Source: ${pageLabel}`,
     "",
     params.body,
-    "",
-    `Reply to this message in Telegram (or start with #${params.shortCode}) to answer live.`,
   ].join("\n");
 
   const controller = new AbortController();
@@ -262,6 +260,26 @@ export async function syncTelegramReplies(): Promise<void> {
           sessionId = matched[0].id;
           replyText = prefixMatch[2].trim();
         }
+      }
+    }
+
+    // Plain text with no reply/prefix: route to the most recent active visitor chat.
+    if (!sessionId) {
+      const recent = await sql<{ id: string }>(
+        `select cs.id
+         from chat_sessions cs
+         where exists (
+           select 1
+           from chat_messages cm
+           where cm.session_id = cs.id
+             and cm.sender = 'visitor'
+         )
+           and cs.updated_at > now() - interval '24 hours'
+         order by cs.updated_at desc
+         limit 1`,
+      );
+      if (recent.length > 0) {
+        sessionId = recent[0].id;
       }
     }
 

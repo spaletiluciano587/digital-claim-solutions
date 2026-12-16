@@ -1,14 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  CheckCircle2,
-  Clock,
-  Headset,
-  MessageCircle,
-  Send,
-  X,
-} from "lucide-react";
+import { Headset, MessageCircle, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -187,26 +180,6 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
             >
               <X className="h-4 w-4" />
             </button>
-          </div>
-
-          <div className="flex items-center gap-2 border-b bg-secondary/70 px-4 py-2 text-[11px] text-muted-foreground">
-            {telegramConnected === false ? (
-              <>
-                <Clock className="h-3.5 w-3.5 shrink-0 text-[#c97a00]" />
-                <span>
-                  Preview mode: add Telegram secrets in App Secrets to route
-                  messages to your human support team.
-                </span>
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                <span>
-                  Forwarded directly to a human specialist on Telegram. Do not
-                  share passwords in chat.
-                </span>
-              </>
-            )}
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto bg-[#f7f9fc] px-4 py-3.5">
