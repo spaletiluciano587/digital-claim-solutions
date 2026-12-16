@@ -95,10 +95,7 @@ export async function POST(req: NextRequest) {
   );
   if (existing.length > 0) {
     return NextResponse.json(
-      {
-        error:
-          "Could not complete registration with these details. Try signing in, or use a different email.",
-      },
+      { error: "Could not complete registration. Please try again." },
       { status: 400 },
     );
   }

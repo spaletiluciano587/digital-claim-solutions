@@ -5,6 +5,7 @@ import {
   generateSessionId,
   generateSessionToken,
   generateShortCode,
+  getRequestIpHash,
   hashToken,
   verifySameOriginWrite,
 } from "@/lib/security";
@@ -120,6 +121,22 @@ export async function POST(req: NextRequest) {
   let newCookieToken: string | null = null;
 
   if (!session) {
+    const ipHash = getRequestIpHash(req);
+    const recentForIp = await sql<{ count: string | number }>(
+      `select count(*)::int as count
+       from auth_attempts
+       where action = 'chat_session'
+         and ip_hash = $1
+         and created_at > now() - interval '10 minutes'`,
+      [ipHash],
+    );
+    if (Number(recentForIp[0]?.count ?? 0) >= 8) {
+      return NextResponse.json(
+        { error: "Too many chat sessions started. Please try again in a moment." },
+        { status: 429 },
+      );
+    }
+
     const recentSessions = await sql<{ count: string | number }>(
       `select count(*)::int as count
        from chat_sessions
@@ -131,6 +148,11 @@ export async function POST(req: NextRequest) {
         { status: 429 },
       );
     }
+
+    await sql(
+      "insert into auth_attempts (email_hash, action, ip_hash) values ($1, 'chat_session', $2)",
+      [hashToken(`chat:${ipHash}`), ipHash],
+    );
 
     const id = generateSessionId();
     const shortCode = generateShortCode();

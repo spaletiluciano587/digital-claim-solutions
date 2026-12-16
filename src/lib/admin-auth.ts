@@ -53,8 +53,14 @@ export function verifyAdminSessionValue(value: string | undefined): boolean {
 export function verifyAdminPassword(password: string): boolean {
   const secret = getAdminPassword();
   if (!secret || !password) return false;
-  const a = crypto.createHash("sha256").update(password).digest();
-  const b = crypto.createHash("sha256").update(secret).digest();
+  // Slow hash so online guessing against the public unlock form is expensive.
+  const salt = crypto
+    .createHash("sha256")
+    .update("dcs-admin-password-v1")
+    .digest("hex")
+    .slice(0, 32);
+  const a = crypto.scryptSync(password, salt, 64);
+  const b = crypto.scryptSync(secret, salt, 64);
   return crypto.timingSafeEqual(a, b);
 }
 
