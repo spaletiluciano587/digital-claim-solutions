@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { LockKeyhole, MessageSquareReply } from "lucide-react";
+import { LockKeyhole, MessageSquareReply, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,6 +18,39 @@ import {
   subscribeDemoAccount,
 } from "@/lib/demo-account";
 
+interface RegisteredClient {
+  id: string;
+  email: string;
+  firstName: string;
+  middleName: string;
+  lastName: string;
+  fullName: string;
+  phone: string;
+  country: string;
+  age: number | null;
+  profileCompleted: boolean;
+  createdAt: string;
+  details: {
+    assetId: string;
+    assetSymbol: string;
+    amount: number | null;
+    walletAddress: string;
+  };
+}
+
+function formatRegisteredDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Tbilisi",
+  }).format(date);
+}
+
 export default function AdminPage() {
   const account = useSyncExternalStore(
     subscribeDemoAccount,
@@ -31,6 +64,11 @@ export default function AdminPage() {
   const [unlockError, setUnlockError] = useState("");
   const [unlocking, setUnlocking] = useState(false);
   const [search, setSearch] = useState("");
+  const [registeredClients, setRegisteredClients] = useState<
+    RegisteredClient[]
+  >([]);
+  const [clientsLoading, setClientsLoading] = useState(false);
+  const [clientsError, setClientsError] = useState("");
   const [draft, setDraft] = useState<{
     assetId?: AssetId;
     amount?: string;
@@ -47,6 +85,29 @@ export default function AdminPage() {
   const noteInput = draft.note ?? account.note;
 
   const asset = getAssetMeta(account.assetId);
+
+  async function loadRegisteredClients() {
+    setClientsLoading(true);
+    setClientsError("");
+    try {
+      const res = await fetch("/api/admin/clients", { cache: "no-store" });
+      const data = (await res.json()) as {
+        clients?: RegisteredClient[];
+        error?: string;
+      };
+      if (!res.ok) {
+        setRegisteredClients([]);
+        setClientsError(data.error || "Could not load registered accounts.");
+        return;
+      }
+      setRegisteredClients(Array.isArray(data.clients) ? data.clients : []);
+    } catch {
+      setRegisteredClients([]);
+      setClientsError("Network error while loading registered accounts.");
+    } finally {
+      setClientsLoading(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +135,15 @@ export default function AdminPage() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!authenticated) {
+      setRegisteredClients([]);
+      setClientsError("");
+      return;
+    }
+    void loadRegisteredClients();
+  }, [authenticated]);
 
   async function handleUnlock(e: React.FormEvent) {
     e.preventDefault();
@@ -106,6 +176,7 @@ export default function AdminPage() {
       // Ignore network failures; local UI still locks.
     }
     setAuthenticated(false);
+    setRegisteredClients([]);
   }
 
   function persist(next: DemoAccountState) {
@@ -220,9 +291,25 @@ export default function AdminPage() {
     setAdminNotice("Withdrawal cancelled and the amount returned.");
   }
 
+  const searchQuery = search.trim().toLowerCase();
   const haystack =
     `${account.clientName} ${account.clientEmail} ${asset.symbol} ${account.wallet}`.toLowerCase();
-  const matchesSearch = haystack.includes(search.trim().toLowerCase());
+  const matchesSearch = haystack.includes(searchQuery);
+
+  const filteredRegisteredClients = registeredClients.filter((client) => {
+    if (!searchQuery) return true;
+    const blob = [
+      client.fullName,
+      client.email,
+      client.phone,
+      client.country,
+      client.details.assetSymbol,
+      client.details.walletAddress,
+    ]
+      .join(" ")
+      .toLowerCase();
+    return blob.includes(searchQuery);
+  });
 
   const summaryBits = [
     account.balance > 0
@@ -351,6 +438,118 @@ export default function AdminPage() {
           aria-label="Search accounts"
           className="mb-5 h-11 max-w-md bg-white"
         />
+
+        <section className="mb-8 rounded-2xl border border-border bg-white p-6 shadow-2xs">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0b1f3a] text-[#f59a1a]">
+                <Users className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="font-display text-xl font-semibold text-[#0b1f3a]">
+                  Registered accounts
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {clientsLoading
+                    ? "Loading client registrations…"
+                    : `${filteredRegisteredClients.length} of ${registeredClients.length} shown`}
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void loadRegisteredClients()}
+              disabled={clientsLoading}
+              className="h-9 rounded-lg bg-white px-3.5"
+            >
+              {clientsLoading ? "Refreshing…" : "Refresh"}
+            </Button>
+          </div>
+
+          {clientsError ? (
+            <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+              {clientsError}
+            </p>
+          ) : null}
+
+          {!clientsLoading && !clientsError && filteredRegisteredClients.length === 0 ? (
+            <p className="mt-4 rounded-xl border border-dashed bg-background/50 p-5 text-sm text-muted-foreground">
+              {registeredClients.length === 0
+                ? "No clients have registered yet."
+                : "No registered accounts match this search."}
+            </p>
+          ) : null}
+
+          {filteredRegisteredClients.length > 0 ? (
+            <div className="mt-4 overflow-x-auto">
+              <table className="min-w-full border-separate border-spacing-0 text-left text-sm">
+                <thead>
+                  <tr className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                    <th className="border-b px-3 py-2 font-semibold">Client</th>
+                    <th className="border-b px-3 py-2 font-semibold">Contact</th>
+                    <th className="border-b px-3 py-2 font-semibold">Profile</th>
+                    <th className="border-b px-3 py-2 font-semibold">Balance</th>
+                    <th className="border-b px-3 py-2 font-semibold">Registered</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredRegisteredClients.map((client) => (
+                    <tr key={client.id} className="align-top">
+                      <td className="border-b px-3 py-3">
+                        <p className="font-medium text-[#0b1f3a]">
+                          {client.fullName || "Name not completed"}
+                        </p>
+                        <p className="mt-0.5 text-muted-foreground">
+                          {client.email}
+                        </p>
+                      </td>
+                      <td className="border-b px-3 py-3 text-muted-foreground">
+                        <p>{client.phone || "No phone"}</p>
+                        <p className="mt-0.5">
+                          {client.country || "No country"}
+                          {client.age !== null ? ` · Age ${client.age}` : ""}
+                        </p>
+                      </td>
+                      <td className="border-b px-3 py-3">
+                        <span
+                          className={
+                            client.profileCompleted
+                              ? "rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700"
+                              : "rounded-full bg-amber-500/12 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
+                          }
+                        >
+                          {client.profileCompleted
+                            ? "Profile complete"
+                            : "Profile incomplete"}
+                        </span>
+                      </td>
+                      <td className="border-b px-3 py-3 text-muted-foreground">
+                        {client.details.amount && client.details.assetSymbol ? (
+                          <p>
+                            {formatCryptoAmount(client.details.amount)}{" "}
+                            {client.details.assetSymbol}
+                          </p>
+                        ) : (
+                          <p>No amount set</p>
+                        )}
+                        <p className="mt-0.5 break-all font-mono text-xs">
+                          {client.details.walletAddress || "No wallet saved"}
+                        </p>
+                      </td>
+                      <td className="border-b px-3 py-3 text-muted-foreground">
+                        {formatRegisteredDate(client.createdAt)}
+                        <span className="mt-0.5 block text-xs">
+                          Asia/Tbilisi
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </section>
 
         {matchesSearch ? (
           <article className="rounded-2xl border border-border bg-white p-6 shadow-2xs">
