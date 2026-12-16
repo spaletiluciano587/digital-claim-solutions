@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  hasAnyBalance,
+  mapDetailsRow,
+  type AccountDetailsRow,
+} from "@/lib/account-balances";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 
-interface ClientListRow {
+interface ClientListRow extends AccountDetailsRow {
   id: string;
   email: string;
   first_name: string;
@@ -13,10 +18,6 @@ interface ClientListRow {
   age: number | null;
   profile_completed: boolean;
   created_at: string | Date;
-  asset_id: string | null;
-  asset_symbol: string | null;
-  amount: string | number | null;
-  wallet_address: string | null;
 }
 
 function formatFullName(parts: {
@@ -38,7 +39,9 @@ export async function GET(req: NextRequest) {
   const rows = await sql<ClientListRow>(
     `select c.id, c.email, c.first_name, c.middle_name, c.last_name,
             c.phone, c.country, c.age, c.profile_completed, c.created_at,
-            d.asset_id, d.asset_symbol, d.amount, d.wallet_address
+            d.amount_eur, d.amount_usd, d.amount_cad, d.amount_gbp,
+            d.amount_btc, d.amount_eth, d.amount_usdt, d.amount_sol,
+            d.asset_id, d.asset_symbol, d.amount, d.wallet_address, d.client_note
      from clients c
      left join client_account_details d on d.client_id = c.id
      order by c.created_at desc`,
@@ -48,14 +51,7 @@ export async function GET(req: NextRequest) {
     const firstName = row.first_name ?? "";
     const middleName = row.middle_name ?? "";
     const lastName = row.last_name ?? "";
-    const amountRaw =
-      row.amount === null || row.amount === undefined
-        ? null
-        : Number(row.amount);
-    const amount =
-      amountRaw !== null && Number.isFinite(amountRaw) && amountRaw > 0
-        ? amountRaw
-        : null;
+    const balances = mapDetailsRow(row);
 
     return {
       id: row.id,
@@ -73,12 +69,8 @@ export async function GET(req: NextRequest) {
         row.created_at instanceof Date
           ? row.created_at.toISOString()
           : String(row.created_at),
-      details: {
-        assetId: row.asset_id ?? "",
-        assetSymbol: row.asset_symbol ?? "",
-        amount,
-        walletAddress: row.wallet_address ?? "",
-      },
+      balances,
+      hasBalances: hasAnyBalance(balances),
     };
   });
 

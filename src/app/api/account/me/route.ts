@@ -1,46 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sql } from "@/lib/db";
+import {
+  mapDetailsRow,
+  type AccountDetailsRow,
+} from "@/lib/account-balances";
 import { getAuthenticatedClient } from "@/lib/client-auth";
-
-interface AccountDetailsRow {
-  asset_id: string | null;
-  asset_symbol: string | null;
-  amount: string | number | null;
-  wallet_address: string | null;
-  client_note: string | null;
-}
+import { sql } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
   const client = await getAuthenticatedClient(req);
   if (!client) {
-    return NextResponse.json({ authenticated: false, client: null, details: null });
+    return NextResponse.json({
+      authenticated: false,
+      client: null,
+      balances: null,
+    });
   }
 
   const detailRows = await sql<AccountDetailsRow>(
-    `select asset_id, asset_symbol, amount, wallet_address, client_note
+    `select amount_eur, amount_usd, amount_cad, amount_gbp,
+            amount_btc, amount_eth, amount_usdt, amount_sol,
+            asset_id, asset_symbol, amount, wallet_address, client_note
      from client_account_details
      where client_id = $1
      limit 1`,
     [client.id],
   );
 
-  const row = detailRows[0];
-  const amount =
-    row && row.amount !== null && row.amount !== undefined
-      ? Number(row.amount)
-      : null;
-
   return NextResponse.json({
     authenticated: true,
     client,
-    details: row
-      ? {
-          assetId: row.asset_id ?? "",
-          assetSymbol: row.asset_symbol ?? "",
-          amount: amount && amount > 0 ? amount : null,
-          walletAddress: row.wallet_address ?? "",
-          clientNote: row.client_note ?? "",
-        }
-      : null,
+    balances: mapDetailsRow(detailRows[0]),
   });
 }

@@ -1,41 +1,36 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { LockKeyhole, MessageSquareReply, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  LockKeyhole,
+  MessageSquareReply,
+  Save,
+  Users,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SiteHeader } from "@/components/SiteHeader";
 import {
-  AssetId,
-  CRYPTO_ASSETS,
-  DemoAccountState,
+  CRYPTO_BALANCE_ASSETS,
+  EMPTY_BALANCES,
+  FIAT_CURRENCIES,
   formatCryptoAmount,
-  getAssetMeta,
-  getDemoAccountSnapshot,
-  getServerAccountSnapshot,
-  saveDemoAccount,
-  subscribeDemoAccount,
-} from "@/lib/demo-account";
+  formatFiat,
+  type AccountBalances,
+} from "@/lib/account-balances";
 
 interface RegisteredClient {
   id: string;
   email: string;
-  firstName: string;
-  middleName: string;
-  lastName: string;
   fullName: string;
   phone: string;
   country: string;
   age: number | null;
   profileCompleted: boolean;
   createdAt: string;
-  details: {
-    assetId: string;
-    assetSymbol: string;
-    amount: number | null;
-    walletAddress: string;
-  };
+  balances: AccountBalances;
+  hasBalances: boolean;
 }
 
 function formatRegisteredDate(value: string): string {
@@ -51,40 +46,58 @@ function formatRegisteredDate(value: string): string {
   }).format(date);
 }
 
+function balancesToDraft(balances: AccountBalances) {
+  return {
+    amountEur: balances.amountEur ? String(balances.amountEur) : "",
+    amountUsd: balances.amountUsd ? String(balances.amountUsd) : "",
+    amountCad: balances.amountCad ? String(balances.amountCad) : "",
+    amountGbp: balances.amountGbp ? String(balances.amountGbp) : "",
+    amountBtc: balances.amountBtc ? String(balances.amountBtc) : "",
+    amountEth: balances.amountEth ? String(balances.amountEth) : "",
+    amountUsdt: balances.amountUsdt ? String(balances.amountUsdt) : "",
+    amountSol: balances.amountSol ? String(balances.amountSol) : "",
+    walletAddress: balances.walletAddress,
+    clientNote: balances.clientNote,
+  };
+}
+
+type DraftBalances = ReturnType<typeof balancesToDraft>;
+
+function balanceSummary(balances: AccountBalances): string {
+  const parts: string[] = [];
+  for (const fiat of FIAT_CURRENCIES) {
+    const value = balances[fiat.field];
+    if (value > 0) parts.push(formatFiat(fiat.code, value));
+  }
+  for (const asset of CRYPTO_BALANCE_ASSETS) {
+    const value = balances[asset.field];
+    if (value > 0) parts.push(`${formatCryptoAmount(value)} ${asset.symbol}`);
+  }
+  return parts.length ? parts.join(" · ") : "No amounts set";
+}
+
 export default function AdminPage() {
-  const account = useSyncExternalStore(
-    subscribeDemoAccount,
-    getDemoAccountSnapshot,
-    getServerAccountSnapshot,
-  );
   const [authLoading, setAuthLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [configured, setConfigured] = useState(true);
   const [adminPassword, setAdminPassword] = useState("");
   const [unlockError, setUnlockError] = useState("");
   const [unlocking, setUnlocking] = useState(false);
+
   const [search, setSearch] = useState("");
   const [registeredClients, setRegisteredClients] = useState<
     RegisteredClient[]
   >([]);
   const [clientsLoading, setClientsLoading] = useState(false);
   const [clientsError, setClientsError] = useState("");
-  const [draft, setDraft] = useState<{
-    assetId?: AssetId;
-    amount?: string;
-    wallet?: string;
-    note?: string;
-  }>({});
-  const [grantAddress, setGrantAddress] = useState("");
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<DraftBalances>(
+    balancesToDraft(EMPTY_BALANCES),
+  );
+  const [saving, setSaving] = useState(false);
   const [saveNotice, setSaveNotice] = useState("");
-  const [adminNotice, setAdminNotice] = useState("");
-
-  const assetId = draft.assetId ?? account.assetId;
-  const amountInput = draft.amount ?? account.amount;
-  const walletInput = draft.wallet ?? account.wallet;
-  const noteInput = draft.note ?? account.note;
-
-  const asset = getAssetMeta(account.assetId);
+  const [saveError, setSaveError] = useState("");
 
   async function loadRegisteredClients() {
     setClientsLoading(true);
@@ -100,7 +113,14 @@ export default function AdminPage() {
         setClientsError(data.error || "Could not load registered accounts.");
         return;
       }
-      setRegisteredClients(Array.isArray(data.clients) ? data.clients : []);
+      const clients = Array.isArray(data.clients) ? data.clients : [];
+      setRegisteredClients(clients);
+      if (selectedId) {
+        const selected = clients.find((c) => c.id === selectedId);
+        if (selected) {
+          setDraft(balancesToDraft(selected.balances ?? EMPTY_BALANCES));
+        }
+      }
     } catch {
       setRegisteredClients([]);
       setClientsError("Network error while loading registered accounts.");
@@ -140,6 +160,7 @@ export default function AdminPage() {
     if (!authenticated) {
       setRegisteredClients([]);
       setClientsError("");
+      setSelectedId(null);
       return;
     }
     void loadRegisteredClients();
@@ -155,7 +176,10 @@ export default function AdminPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password: adminPassword }),
       });
-      const data = (await res.json()) as { error?: string; authenticated?: boolean };
+      const data = (await res.json()) as {
+        error?: string;
+        authenticated?: boolean;
+      };
       if (!res.ok) {
         setUnlockError(data.error || "Could not unlock admin.");
         return;
@@ -171,131 +195,70 @@ export default function AdminPage() {
 
   async function handleLock() {
     try {
-      await fetch("/api/admin/session", { method: "DELETE" });
+      await fetch("/api/admin/session", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
     } catch {
       // Ignore network failures; local UI still locks.
     }
     setAuthenticated(false);
     setRegisteredClients([]);
+    setSelectedId(null);
   }
 
-  function persist(next: DemoAccountState) {
-    saveDemoAccount(next);
+  function handleSelectClient(client: RegisteredClient) {
+    setSelectedId(client.id);
+    setDraft(balancesToDraft(client.balances ?? EMPTY_BALANCES));
+    setSaveNotice("");
+    setSaveError("");
   }
 
-  function handleSaveDetails(e: React.FormEvent) {
+  async function handleSaveBalances(e: React.FormEvent) {
     e.preventDefault();
-    const trimmedAmount = amountInput.trim();
-    const parsedAmount = trimmedAmount ? Number(trimmedAmount) : 0;
-    if (trimmedAmount && (!Number.isFinite(parsedAmount) || parsedAmount <= 0)) {
-      setSaveNotice("Enter an amount greater than zero, or leave it blank.");
-      return;
+    if (!selectedId) return;
+    setSaving(true);
+    setSaveNotice("");
+    setSaveError("");
+    try {
+      const res = await fetch(`/api/admin/clients/${selectedId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amountEur: draft.amountEur,
+          amountUsd: draft.amountUsd,
+          amountCad: draft.amountCad,
+          amountGbp: draft.amountGbp,
+          amountBtc: draft.amountBtc,
+          amountEth: draft.amountEth,
+          amountUsdt: draft.amountUsdt,
+          amountSol: draft.amountSol,
+          walletAddress: draft.walletAddress,
+          clientNote: draft.clientNote,
+        }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        balances?: AccountBalances;
+      };
+      if (!res.ok) {
+        setSaveError(data.error || "Could not save balances.");
+        return;
+      }
+      if (data.balances) {
+        setDraft(balancesToDraft(data.balances));
+      }
+      setSaveNotice("Balances saved. The client account and charts will update.");
+      await loadRegisteredClients();
+    } catch {
+      setSaveError("Network error while saving balances.");
+    } finally {
+      setSaving(false);
     }
-    const next: DemoAccountState = {
-      ...account,
-      assetId,
-      amount: trimmedAmount,
-      balance: parsedAmount > 0 ? parsedAmount : 0,
-      wallet: walletInput.trim(),
-      note: noteInput.trim(),
-    };
-    persist(next);
-    setDraft({});
-    setSaveNotice("Saved. Open the Client account tab to view the update.");
-  }
-
-  function handleClearClient() {
-    const next: DemoAccountState = {
-      ...account,
-      amount: "",
-      balance: 0,
-      wallet: "",
-      note: "",
-    };
-    persist(next);
-    setDraft({});
-    setSaveNotice("Removed amount, wallet, and note from the client account.");
-  }
-
-  function handleGrantWhitelist(e: React.FormEvent) {
-    e.preventDefault();
-    const addr = grantAddress.trim();
-    if (addr.length < 16 || addr.length > 256) {
-      setAdminNotice("Enter a valid wallet address (16 to 256 characters).");
-      return;
-    }
-    const exists = account.whitelist.some(
-      (a) => a.toLowerCase() === addr.toLowerCase(),
-    );
-    const next: DemoAccountState = {
-      ...account,
-      whitelist: exists ? account.whitelist : [...account.whitelist, addr],
-      pending: account.pending.filter(
-        (a) => a.toLowerCase() !== addr.toLowerCase(),
-      ),
-    };
-    persist(next);
-    setGrantAddress("");
-    setAdminNotice("Address confirmed and whitelisted.");
-  }
-
-  function handleApprovePending(index: number) {
-    const addr = account.pending[index];
-    if (!addr) return;
-    const exists = account.whitelist.some(
-      (a) => a.toLowerCase() === addr.toLowerCase(),
-    );
-    const next: DemoAccountState = {
-      ...account,
-      whitelist: exists ? account.whitelist : [...account.whitelist, addr],
-      pending: account.pending.filter((_, i) => i !== index),
-    };
-    persist(next);
-    setAdminNotice("Address confirmed and whitelisted.");
-  }
-
-  function handleRejectPending(index: number) {
-    const next: DemoAccountState = {
-      ...account,
-      pending: account.pending.filter((_, i) => i !== index),
-    };
-    persist(next);
-    setAdminNotice("Address rejected.");
-  }
-
-  function handleMarkSent(id: string) {
-    const next: DemoAccountState = {
-      ...account,
-      requests: account.requests.map((r) =>
-        r.id === id && r.status === "queued" ? { ...r, status: "sent" } : r,
-      ),
-    };
-    persist(next);
-    setAdminNotice("Withdrawal marked as sent.");
-  }
-
-  function handleCancelRequest(id: string) {
-    const target = account.requests.find((r) => r.id === id);
-    if (!target || target.status !== "queued") return;
-    const restored = Number((account.balance + target.amount).toFixed(8));
-    const next: DemoAccountState = {
-      ...account,
-      balance: restored,
-      amount: String(restored),
-      requests: account.requests.map((r) =>
-        r.id === id ? { ...r, status: "cancelled" } : r,
-      ),
-    };
-    persist(next);
-    setDraft((prev) => ({ ...prev, amount: undefined }));
-    setAdminNotice("Withdrawal cancelled and the amount returned.");
   }
 
   const searchQuery = search.trim().toLowerCase();
-  const haystack =
-    `${account.clientName} ${account.clientEmail} ${asset.symbol} ${account.wallet}`.toLowerCase();
-  const matchesSearch = haystack.includes(searchQuery);
-
   const filteredRegisteredClients = registeredClients.filter((client) => {
     if (!searchQuery) return true;
     const blob = [
@@ -303,21 +266,15 @@ export default function AdminPage() {
       client.email,
       client.phone,
       client.country,
-      client.details.assetSymbol,
-      client.details.walletAddress,
+      balanceSummary(client.balances ?? EMPTY_BALANCES),
     ]
       .join(" ")
       .toLowerCase();
     return blob.includes(searchQuery);
   });
 
-  const summaryBits = [
-    account.balance > 0
-      ? `${formatCryptoAmount(account.balance)} ${asset.symbol}`
-      : "",
-    account.wallet ? "Wallet saved" : "",
-    account.note ? "Note saved" : "",
-  ].filter(Boolean);
+  const selectedClient =
+    registeredClients.find((client) => client.id === selectedId) ?? null;
 
   if (authLoading) {
     return (
@@ -382,7 +339,7 @@ export default function AdminPage() {
     <>
       <SiteHeader />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 pb-20">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 pb-20">
         <div className="mb-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -390,7 +347,7 @@ export default function AdminPage() {
                 Admin controls
               </p>
               <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-[#0b1f3a] sm:text-4xl">
-                Account details
+                Client balances
               </h1>
             </div>
             <Button
@@ -403,12 +360,11 @@ export default function AdminPage() {
             </Button>
           </div>
           <p className="mt-3 rounded-xl border border-[#f59a1a]/35 bg-[#f59a1a]/10 px-4 py-2.5 text-sm text-[#7a4a00]">
-            Save an amount, wallet address, and note for the client, then
-            confirm withdrawal addresses before funds can be withdrawn.
+            Choose a registered client, then set fiat and crypto amounts. Their
+            account page and charts will show those values.
           </p>
         </div>
 
-        {/* Telegram Human Support Instructions */}
         <section className="mb-6 flex items-start gap-3.5 rounded-2xl border border-border bg-white p-5 shadow-2xs">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0b1f3a] text-[#f59a1a]">
             <MessageSquareReply className="h-5 w-5" aria-hidden="true" />
@@ -418,15 +374,12 @@ export default function AdminPage() {
               Live Human Support via Telegram
             </h2>
             <p className="mt-1 leading-relaxed text-muted-foreground">
-              Every message sent from the Main Page or Client Account live chat
-              is forwarded straight to your Telegram support chat. To answer a
-              client live, a human support member simply{" "}
-              <strong className="text-foreground">replies directly</strong> to
-              the forwarded message in Telegram (or starts a message with{" "}
+              Reply directly to a forwarded visitor message in Telegram (or
+              start with{" "}
               <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs">
                 #CODE
               </code>
-              ) — their reply appears live in the client&apos;s chat window.
+              ) so the answer reaches only that client.
             </p>
           </div>
         </section>
@@ -439,360 +392,229 @@ export default function AdminPage() {
           className="mb-5 h-11 max-w-md bg-white"
         />
 
-        <section className="mb-8 rounded-2xl border border-border bg-white p-6 shadow-2xs">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0b1f3a] text-[#f59a1a]">
-                <Users className="h-5 w-5" aria-hidden="true" />
+        <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <section className="rounded-2xl border border-border bg-white p-6 shadow-2xs">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0b1f3a] text-[#f59a1a]">
+                  <Users className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="font-display text-xl font-semibold text-[#0b1f3a]">
+                    Registered accounts
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {clientsLoading
+                      ? "Loading client registrations…"
+                      : `${filteredRegisteredClients.length} of ${registeredClients.length} shown · click one to edit`}
+                  </p>
+                </div>
               </div>
-              <div>
-                <h2 className="font-display text-xl font-semibold text-[#0b1f3a]">
-                  Registered accounts
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {clientsLoading
-                    ? "Loading client registrations…"
-                    : `${filteredRegisteredClients.length} of ${registeredClients.length} shown · includes incomplete sign-ups`}
-                </p>
-              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void loadRegisteredClients()}
+                disabled={clientsLoading}
+                className="h-9 rounded-lg bg-white px-3.5"
+              >
+                {clientsLoading ? "Refreshing…" : "Refresh"}
+              </Button>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void loadRegisteredClients()}
-              disabled={clientsLoading}
-              className="h-9 rounded-lg bg-white px-3.5"
-            >
-              {clientsLoading ? "Refreshing…" : "Refresh"}
-            </Button>
-          </div>
 
-          {clientsError ? (
-            <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
-              {clientsError}
-            </p>
-          ) : null}
+            {clientsError ? (
+              <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+                {clientsError}
+              </p>
+            ) : null}
 
-          {!clientsLoading && !clientsError && filteredRegisteredClients.length === 0 ? (
-            <p className="mt-4 rounded-xl border border-dashed bg-background/50 p-5 text-sm text-muted-foreground">
-              {registeredClients.length === 0
-                ? "No clients have registered on this live database yet. Create-account sign-ups (even incomplete profiles) will appear here."
-                : "No registered accounts match this search."}
-            </p>
-          ) : null}
+            {!clientsLoading &&
+            !clientsError &&
+            filteredRegisteredClients.length === 0 ? (
+              <p className="mt-4 rounded-xl border border-dashed bg-background/50 p-5 text-sm text-muted-foreground">
+                {registeredClients.length === 0
+                  ? "No clients have registered on this live database yet."
+                  : "No registered accounts match this search."}
+              </p>
+            ) : null}
 
-          {filteredRegisteredClients.length > 0 ? (
-            <div className="mt-4 overflow-x-auto">
-              <table className="min-w-full border-separate border-spacing-0 text-left text-sm">
-                <thead>
-                  <tr className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
-                    <th className="border-b px-3 py-2 font-semibold">Client</th>
-                    <th className="border-b px-3 py-2 font-semibold">Contact</th>
-                    <th className="border-b px-3 py-2 font-semibold">Profile</th>
-                    <th className="border-b px-3 py-2 font-semibold">Balance</th>
-                    <th className="border-b px-3 py-2 font-semibold">Registered</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredRegisteredClients.map((client) => (
-                    <tr key={client.id} className="align-top">
-                      <td className="border-b px-3 py-3">
+            <div className="mt-4 space-y-2">
+              {filteredRegisteredClients.map((client) => {
+                const selected = client.id === selectedId;
+                return (
+                  <button
+                    key={client.id}
+                    type="button"
+                    onClick={() => handleSelectClient(client)}
+                    className={`w-full rounded-xl border px-4 py-3 text-left transition ${
+                      selected
+                        ? "border-[#0b1f3a] bg-[#0b1f3a]/6 ring-1 ring-[#0b1f3a]/25"
+                        : "border-border bg-background/40 hover:border-[#0b1f3a]/35 hover:bg-white"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
                         <p className="font-medium text-[#0b1f3a]">
-                          {client.fullName || "Half registration (no name yet)"}
+                          {client.fullName ||
+                            "Half registration (no name yet)"}
                         </p>
-                        <p className="mt-0.5 text-muted-foreground">
+                        <p className="mt-0.5 text-sm text-muted-foreground">
                           {client.email}
                         </p>
-                      </td>
-                      <td className="border-b px-3 py-3 text-muted-foreground">
-                        <p>{client.phone || "No phone yet"}</p>
-                        <p className="mt-0.5">
-                          {client.country || "No country yet"}
-                          {client.age !== null ? ` · Age ${client.age}` : ""}
-                        </p>
-                      </td>
-                      <td className="border-b px-3 py-3">
-                        <span
-                          className={
-                            client.profileCompleted
-                              ? "rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700"
-                              : "rounded-full bg-amber-500/12 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
-                          }
-                        >
-                          {client.profileCompleted
-                            ? "Full registration"
-                            : "Half registration"}
-                        </span>
-                      </td>
-                      <td className="border-b px-3 py-3 text-muted-foreground">
-                        {client.details.amount && client.details.assetSymbol ? (
-                          <p>
-                            {formatCryptoAmount(client.details.amount)}{" "}
-                            {client.details.assetSymbol}
-                          </p>
-                        ) : (
-                          <p>No amount set</p>
-                        )}
-                        <p className="mt-0.5 break-all font-mono text-xs">
-                          {client.details.walletAddress || "No wallet saved"}
-                        </p>
-                      </td>
-                      <td className="border-b px-3 py-3 text-muted-foreground">
-                        {formatRegisteredDate(client.createdAt)}
-                        <span className="mt-0.5 block text-xs">
-                          Asia/Tbilisi
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+                      <span
+                        className={
+                          client.profileCompleted
+                            ? "rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700"
+                            : "rounded-full bg-amber-500/12 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
+                        }
+                      >
+                        {client.profileCompleted
+                          ? "Full registration"
+                          : "Half registration"}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {balanceSummary(client.balances ?? EMPTY_BALANCES)}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Registered {formatRegisteredDate(client.createdAt)} ·
+                      Asia/Tbilisi
+                    </p>
+                  </button>
+                );
+              })}
             </div>
-          ) : null}
-        </section>
+          </section>
 
-        {matchesSearch ? (
-          <article className="rounded-2xl border border-border bg-white p-6 shadow-2xs">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-display text-xl font-semibold text-[#0b1f3a]">
-                  {account.clientName}
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  {account.clientEmail}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {summaryBits.length
-                    ? summaryBits.join(" · ")
-                    : "Nothing shared yet"}
-                </p>
+          <section className="rounded-2xl border border-border bg-white p-6 shadow-2xs">
+            {!selectedClient ? (
+              <div className="rounded-xl border border-dashed bg-background/50 p-6 text-sm text-muted-foreground">
+                Select a client on the left to enter EUR, USD, CAD, GBP and
+                crypto amounts manually.
               </div>
-              <span className="rounded-full bg-emerald-500/12 px-3 py-1 text-xs font-semibold text-emerald-700">
-                Sample account
-              </span>
-            </div>
+            ) : (
+              <form onSubmit={handleSaveBalances} className="space-y-5">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    Selected client
+                  </p>
+                  <h2 className="mt-1 font-display text-2xl font-semibold text-[#0b1f3a]">
+                    {selectedClient.fullName || "Incomplete profile"}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    {selectedClient.email}
+                  </p>
+                </div>
 
-            <form onSubmit={handleSaveDetails} className="mt-5 grid gap-4">
-              <div className="flex flex-wrap gap-3">
-                <label className="grid min-w-[12rem] flex-1 gap-1.5 text-sm font-medium">
-                  Coin
-                  <select
-                    value={assetId}
+                <div>
+                  <h3 className="font-display text-base font-semibold text-[#0b1f3a]">
+                    Fiat balances
+                  </h3>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {FIAT_CURRENCIES.map((fiat) => (
+                      <label
+                        key={fiat.code}
+                        className="grid gap-1.5 text-sm font-medium"
+                      >
+                        {fiat.label} ({fiat.code})
+                        <Input
+                          inputMode="decimal"
+                          value={draft[fiat.field]}
+                          onChange={(e) =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              [fiat.field]: e.target.value,
+                            }))
+                          }
+                          placeholder="0.00"
+                          className="h-10"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="font-display text-base font-semibold text-[#0b1f3a]">
+                    Crypto balances
+                  </h3>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {CRYPTO_BALANCE_ASSETS.map((asset) => (
+                      <label
+                        key={asset.id}
+                        className="grid gap-1.5 text-sm font-medium"
+                      >
+                        {asset.label} ({asset.symbol})
+                        <Input
+                          inputMode="decimal"
+                          value={draft[asset.field]}
+                          onChange={(e) =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              [asset.field]: e.target.value,
+                            }))
+                          }
+                          placeholder="0"
+                          className="h-10"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Wallet address
+                  <Input
+                    value={draft.walletAddress}
                     onChange={(e) =>
                       setDraft((prev) => ({
                         ...prev,
-                        assetId: e.target.value as AssetId,
+                        walletAddress: e.target.value,
                       }))
                     }
-                    className="h-10 rounded-lg border border-input bg-white px-3 text-sm"
-                  >
-                    {CRYPTO_ASSETS.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name} ({item.symbol})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="grid w-40 gap-1.5 text-sm font-medium">
-                  Amount
-                  <Input
-                    value={amountInput}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, amount: e.target.value }))
-                    }
-                    inputMode="decimal"
-                    placeholder="1.25"
-                    className="h-10"
+                    placeholder="Optional wallet address for the client"
+                    className="h-10 font-mono text-sm"
                   />
                 </label>
-              </div>
 
-              <label className="grid gap-1.5 text-sm font-medium">
-                Wallet address
-                <Input
-                  value={walletInput}
-                  onChange={(e) =>
-                    setDraft((prev) => ({ ...prev, wallet: e.target.value }))
-                  }
-                  placeholder="Address the client should see"
-                  className="h-10 font-mono text-sm"
-                />
-              </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Note for the client
+                  <Textarea
+                    value={draft.clientNote}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        clientNote: e.target.value,
+                      }))
+                    }
+                    rows={4}
+                    placeholder="Case update visible on the client account"
+                  />
+                </label>
 
-              <label className="grid gap-1.5 text-sm font-medium">
-                Note for the client
-                <Textarea
-                  value={noteInput}
-                  onChange={(e) =>
-                    setDraft((prev) => ({ ...prev, note: e.target.value }))
-                  }
-                  rows={4}
-                  placeholder="Case update or anything the client needs to know"
-                />
-              </label>
+                {saveError ? (
+                  <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+                    {saveError}
+                  </p>
+                ) : null}
+                {saveNotice ? (
+                  <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">
+                    {saveNotice}
+                  </p>
+                ) : null}
 
-              <div className="flex flex-wrap gap-2.5">
                 <Button
                   type="submit"
-                  className="h-10 bg-[#0b1f3a] px-5 text-white hover:bg-[#13325c]"
+                  disabled={saving}
+                  className="h-11 w-full rounded-xl bg-[#0b1f3a] text-sm font-semibold text-white hover:bg-[#13325c]"
                 >
-                  Save for client
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleClearClient}
-                  className="h-10"
-                >
-                  Remove from client
-                </Button>
-              </div>
-
-              {saveNotice ? (
-                <p className="text-sm text-muted-foreground">{saveNotice}</p>
-              ) : null}
-            </form>
-
-            {/* Withdrawal Whitelist Controls */}
-            <div className="mt-6 rounded-xl border border-dashed border-border bg-background/50 p-5">
-              <h3 className="font-display text-lg font-semibold text-[#0b1f3a]">
-                Withdrawal whitelist
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Confirm an address only after verifying it belongs to this
-                client. Until confirmed, their withdrawal is refused.
-              </p>
-
-              <form
-                onSubmit={handleGrantWhitelist}
-                className="mt-4 flex flex-wrap gap-2.5"
-              >
-                <Input
-                  value={grantAddress}
-                  onChange={(e) => setGrantAddress(e.target.value)}
-                  placeholder="Wallet to whitelist"
-                  className="h-10 min-w-64 flex-1 bg-white font-mono text-sm"
-                />
-                <Button
-                  type="submit"
-                  className="h-10 bg-[#f59a1a] font-semibold text-[#1a1205] hover:bg-[#e58e12]"
-                >
-                  Confirm whitelist
+                  <Save className="mr-1.5 h-4 w-4" />
+                  {saving ? "Saving…" : "Save balances for client"}
                 </Button>
               </form>
-
-              {account.pending.length > 0 ? (
-                <div className="mt-4 space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    Pending confirmation
-                  </p>
-                  {account.pending.map((addr, idx) => (
-                    <div
-                      key={addr}
-                      className="flex flex-wrap items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm"
-                    >
-                      <span className="break-all font-mono">{addr}</span>
-                      <span className="rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-semibold text-red-700">
-                        pending
-                      </span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => handleApprovePending(idx)}
-                        className="bg-[#0b1f3a] text-white hover:bg-[#13325c]"
-                      >
-                        Confirm
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleRejectPending(idx)}
-                      >
-                        Reject
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-
-              <div className="mt-4 space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  Approved addresses
-                </p>
-                {account.whitelist.length > 0 ? (
-                  account.whitelist.map((addr) => (
-                    <div
-                      key={addr}
-                      className="flex flex-wrap items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm"
-                    >
-                      <span className="break-all font-mono">{addr}</span>
-                      <span className="rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                        approved
-                      </span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No confirmed addresses yet.
-                  </p>
-                )}
-              </div>
-
-              {account.requests.length > 0 ? (
-                <div className="mt-4 space-y-2 border-t pt-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    Withdrawal requests
-                  </p>
-                  {account.requests.map((req) => (
-                    <div
-                      key={req.id}
-                      className="flex flex-wrap items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm"
-                    >
-                      <span>
-                        <strong>
-                          {formatCryptoAmount(req.amount)} {req.symbol}
-                        </strong>{" "}
-                        → <span className="break-all font-mono">{req.address}</span>{" "}
-                        ({req.status})
-                      </span>
-                      {req.status === "queued" ? (
-                        <>
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => handleMarkSent(req.id)}
-                          >
-                            Mark sent
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleCancelRequest(req.id)}
-                          >
-                            Cancel
-                          </Button>
-                        </>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-
-              {adminNotice ? (
-                <p className="mt-3 text-sm text-muted-foreground">
-                  {adminNotice}
-                </p>
-              ) : null}
-            </div>
-          </article>
-        ) : (
-          <p className="rounded-xl border border-dashed bg-white p-6 text-sm text-muted-foreground">
-            No matching accounts found.
-          </p>
-        )}
+            )}
+          </section>
+        </div>
       </main>
     </>
   );
