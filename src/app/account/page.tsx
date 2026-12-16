@@ -617,63 +617,97 @@ export default function AccountPage() {
               </div>
             </section>
 
-            {primaryFiat ? (
-              <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <article className="rounded-2xl border border-border bg-white p-5 shadow-2xs">
-                  <div className="flex items-center gap-2.5">
-                    <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#0b1f3a] text-[#f59a1a]">
-                      <Euro className="h-4 w-4" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                        Fiat · live
-                      </p>
-                      <h2 className="font-display text-base font-semibold text-[#0b1f3a]">
-                        {primaryFiat.label}
-                      </h2>
-                    </div>
-                  </div>
-                  <p className="mt-4 font-display text-2xl font-bold text-[#0b1f3a]">
-                    {formatFiat(primaryFiat.code, liveFiatValue)}
+            {primaryFiat || visibleCrypto.length > 0 ? (
+              <section className="overflow-hidden rounded-2xl border border-border bg-white shadow-2xs">
+                <div className="border-b border-border/70 px-6 py-4 sm:px-8">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    Account holdings
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {visibleCrypto.length > 0
-                      ? "Updates automatically with crypto market price"
-                      : "Assigned fiat balance"}
-                  </p>
-                </article>
-              </section>
-            ) : null}
+                  <h2 className="mt-1 font-display text-xl font-semibold text-[#0b1f3a]">
+                    Balances overview
+                  </h2>
+                </div>
 
-            {visibleCrypto.length > 0 ? (
-              <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {visibleCrypto.map((asset) => (
-                  <article
-                    key={asset.id}
-                    className="rounded-2xl border border-border bg-white p-5 shadow-2xs"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#0b1f3a]/08 text-[#0b1f3a]">
-                        {asset.symbol === "BTC" ? (
-                          <Bitcoin className="h-4 w-4" aria-hidden="true" />
+                <div className="grid md:grid-cols-2">
+                  <article className="flex flex-col justify-between border-b border-border/70 px-6 py-7 sm:px-8 md:border-r md:border-b-0">
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#0b1f3a] text-[#f59a1a]">
+                        <Euro className="h-5 w-5" aria-hidden="true" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                          Fiat balance
+                        </p>
+                        <h3 className="font-display text-lg font-semibold text-[#0b1f3a]">
+                          {primaryFiat ? primaryFiat.label : "Fiat"}
+                        </h3>
+                      </div>
+                    </div>
+                    <div className="mt-8">
+                      <p className="font-display text-3xl font-bold tracking-tight text-[#0b1f3a] sm:text-4xl">
+                        {primaryFiat
+                          ? formatFiat(primaryFiat.code, liveFiatValue)
+                          : formatEur(0)}
+                      </p>
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {visibleCrypto.length > 0
+                          ? "Live market value of your crypto holdings"
+                          : "Assigned fiat balance"}
+                      </p>
+                    </div>
+                  </article>
+
+                  <article className="flex flex-col justify-between px-6 py-7 sm:px-8">
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#0b1f3a]/08 text-[#0b1f3a]">
+                        {visibleCrypto[0]?.symbol === "BTC" ? (
+                          <Bitcoin className="h-5 w-5" aria-hidden="true" />
                         ) : (
-                          <Wallet className="h-4 w-4" aria-hidden="true" />
+                          <Wallet className="h-5 w-5" aria-hidden="true" />
                         )}
                       </div>
                       <div>
                         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                          Crypto
+                          Crypto balance
                         </p>
-                        <h2 className="font-display text-base font-semibold text-[#0b1f3a]">
-                          {asset.label}
-                        </h2>
+                        <h3 className="font-display text-lg font-semibold text-[#0b1f3a]">
+                          {visibleCrypto.length === 1
+                            ? visibleCrypto[0].label
+                            : "Digital assets"}
+                        </h3>
                       </div>
                     </div>
-                    <p className="mt-4 font-display text-2xl font-bold text-[#0b1f3a]">
-                      {formatCryptoAmount(balances[asset.field])} {asset.symbol}
-                    </p>
+                    <div className="mt-8 space-y-4">
+                      {visibleCrypto.length > 0 ? (
+                        visibleCrypto.map((asset) => (
+                          <div
+                            key={asset.id}
+                            className="flex items-end justify-between gap-4 border-b border-border/60 pb-3 last:border-b-0 last:pb-0"
+                          >
+                            <div>
+                              <p className="text-sm font-medium text-[#0b1f3a]">
+                                {asset.label}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {asset.symbol}
+                              </p>
+                            </div>
+                            <p className="font-display text-2xl font-bold tracking-tight text-[#0b1f3a] sm:text-3xl">
+                              {formatCryptoAmount(balances[asset.field])}{" "}
+                              <span className="text-lg font-semibold text-muted-foreground">
+                                {asset.symbol}
+                              </span>
+                            </p>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="font-display text-3xl font-bold tracking-tight text-[#0b1f3a]">
+                          0
+                        </p>
+                      )}
+                    </div>
                   </article>
-                ))}
+                </div>
               </section>
             ) : null}
 
