@@ -349,6 +349,10 @@ export default function AccountPage() {
   const [client, setClient] = useState<ClientProfile | null>(null);
   const [balances, setBalances] = useState<AccountBalances>(EMPTY_BALANCES);
   const [fxToEur, setFxToEur] = useState<Record<string, number>>(FALLBACK_FX_TO_EUR);
+  const [livePrices, setLivePrices] = useState<
+    Record<string, Partial<Record<"eur" | "usd" | "cad" | "gbp", number>>>
+  >({});
+  const [pricesUpdatedAt, setPricesUpdatedAt] = useState<string>("");
   const [copied, setCopied] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -398,6 +402,38 @@ export default function AccountPage() {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    if (!client) return;
+    let cancelled = false;
+
+    async function loadLivePrices() {
+      try {
+        const res = await fetch("/api/market/prices", { cache: "no-store" });
+        if (!res.ok) return;
+        const body = (await res.json()) as {
+          prices?: Record<
+            string,
+            Partial<Record<"eur" | "usd" | "cad" | "gbp", number>>
+          >;
+          updatedAt?: string;
+        };
+        if (cancelled) return;
+        if (body.prices) setLivePrices(body.prices);
+        if (body.updatedAt) setPricesUpdatedAt(body.updatedAt);
+      } catch {
+        // Keep last known prices if refresh fails.
+      }
+    }
+
+    void loadLivePrices();
+    // Market APIs rate-limit hard; poll often and refresh cached live prices server-side.
+    const timer = window.setInterval(() => void loadLivePrices(), 2_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [client]);
+
   async function handleSignOut() {
     setSigningOut(true);
     await fetch("/api/auth/logout", {
@@ -422,13 +458,38 @@ export default function AccountPage() {
     }
   }
 
-  const visibleFiat = FIAT_CURRENCIES.filter(
-    (fiat) => balances[fiat.field] > 0,
-  );
   const visibleCrypto = CRYPTO_BALANCE_ASSETS.filter(
     (asset) => balances[asset.field] > 0,
   );
-  const primaryFiat = visibleFiat[0] ?? null;
+  const primaryFiat =
+    FIAT_CURRENCIES.find((fiat) => balances[fiat.field] > 0) ??
+    (visibleCrypto.length > 0 ? FIAT_CURRENCIES[0] : null);
+
+  const liveFiatValue = useMemo(() => {
+    if (!primaryFiat || visibleCrypto.length === 0) {
+      return primaryFiat ? balances[primaryFiat.field] : 0;
+    }
+    const currencyKey = primaryFiat.code.toLowerCase() as
+      | "eur"
+      | "usd"
+      | "cad"
+      | "gbp";
+    const total = visibleCrypto.reduce((sum, asset) => {
+      const amount = balances[asset.field];
+      const unit = livePrices[asset.id]?.[currencyKey] ?? 0;
+      return sum + (amount > 0 && unit > 0 ? amount * unit : 0);
+    }, 0);
+    return total > 0 ? total : balances[primaryFiat.field];
+  }, [balances, livePrices, primaryFiat, visibleCrypto]);
+
+  const pricesLabel = pricesUpdatedAt
+    ? `Live · updated ${new Intl.DateTimeFormat("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        timeZone: "Asia/Tbilisi",
+      }).format(new Date(pricesUpdatedAt))}`
+    : "Live market value";
 
   return (
     <>
@@ -522,18 +583,20 @@ export default function AccountPage() {
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/65">
                     {primaryFiat
-                      ? `Available ${primaryFiat.code} balance`
+                      ? `Live ${primaryFiat.code} value`
                       : "Available balance"}
                   </p>
                   <p className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
                     {primaryFiat
-                      ? formatFiat(primaryFiat.code, balances[primaryFiat.field])
+                      ? formatFiat(primaryFiat.code, liveFiatValue)
                       : formatEur(0)}
                   </p>
                   <p className="mt-2 text-sm text-white/75">
-                    {hasAnyBalance(balances)
-                      ? "Balances assigned to your case account"
-                      : "Balances start at zero until funds are assigned"}
+                    {visibleCrypto.length > 0
+                      ? `${pricesLabel} from your crypto holdings`
+                      : hasAnyBalance(balances)
+                        ? "Balances assigned to your case account"
+                        : "Balances start at zero until funds are assigned"}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-white/15 bg-white/8 px-4 py-3 backdrop-blur-sm">
@@ -545,38 +608,38 @@ export default function AccountPage() {
                   </p>
                   <p className="mt-2 text-xs text-white/65">
                     {primaryFiat
-                      ? `Primary currency: ${primaryFiat.code}`
+                      ? `Display currency: ${primaryFiat.code}`
                       : "No fiat assigned yet"}
                   </p>
                 </div>
               </div>
             </section>
 
-            {visibleFiat.length > 0 ? (
+            {primaryFiat ? (
               <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {visibleFiat.map((fiat) => (
-                  <article
-                    key={fiat.code}
-                    className="rounded-2xl border border-border bg-white p-5 shadow-2xs"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#0b1f3a] text-[#f59a1a]">
-                        <Euro className="h-4 w-4" aria-hidden="true" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                          Fiat
-                        </p>
-                        <h2 className="font-display text-base font-semibold text-[#0b1f3a]">
-                          {fiat.label}
-                        </h2>
-                      </div>
+                <article className="rounded-2xl border border-border bg-white p-5 shadow-2xs">
+                  <div className="flex items-center gap-2.5">
+                    <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#0b1f3a] text-[#f59a1a]">
+                      <Euro className="h-4 w-4" aria-hidden="true" />
                     </div>
-                    <p className="mt-4 font-display text-2xl font-bold text-[#0b1f3a]">
-                      {formatFiat(fiat.code, balances[fiat.field])}
-                    </p>
-                  </article>
-                ))}
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                        Fiat · live
+                      </p>
+                      <h2 className="font-display text-base font-semibold text-[#0b1f3a]">
+                        {primaryFiat.label}
+                      </h2>
+                    </div>
+                  </div>
+                  <p className="mt-4 font-display text-2xl font-bold text-[#0b1f3a]">
+                    {formatFiat(primaryFiat.code, liveFiatValue)}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {visibleCrypto.length > 0
+                      ? "Updates automatically with crypto market price"
+                      : "Assigned fiat balance"}
+                  </p>
+                </article>
               </section>
             ) : null}
 
