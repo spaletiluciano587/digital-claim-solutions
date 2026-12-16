@@ -18,6 +18,8 @@ export function verifySameOriginWrite(req: Request): boolean {
     return fetchSite === "same-origin" || fetchSite === "none";
   }
 
+  // Browsers send Sec-Fetch-Site for page fetches. If it is absent, only allow
+  // local development Origins — never any arbitrary https Origin.
   const origin = req.headers.get("origin");
   if (!origin || origin === "null") {
     return false;
@@ -25,19 +27,22 @@ export function verifySameOriginWrite(req: Request): boolean {
 
   try {
     const parsed = new URL(origin);
-    if (parsed.protocol === "https:") {
-      return true;
-    }
-    if (
+    return (
       parsed.protocol === "http:" &&
       (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost")
-    ) {
-      return true;
-    }
-    return false;
+    );
   } catch {
     return false;
   }
+}
+
+export function getRequestIpHash(req: Request): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  const raw =
+    forwarded?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip")?.trim() ||
+    "unknown";
+  return hashToken(raw.slice(0, 128));
 }
 
 export function hashToken(token: string): string {

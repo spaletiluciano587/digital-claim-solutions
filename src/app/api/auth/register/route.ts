@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { createClientSessionCookie, mapClientRow } from "@/lib/client-auth";
 import {
   generateSessionId,
+  getRequestIpHash,
   hashPassword,
   hashToken,
   verifySameOriginWrite,
@@ -50,23 +51,42 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const recentGlobal = await sql<{ count: string | number }>(
+  const emailHash = hashToken(email);
+  const ipHash = getRequestIpHash(req);
+
+  const recentForEmail = await sql<{ count: string | number }>(
     `select count(*)::int as count
      from auth_attempts
      where action = 'register'
+       and email_hash = $1
        and created_at > now() - interval '15 minutes'`,
+    [emailHash],
   );
-  if (Number(recentGlobal[0]?.count ?? 0) >= 60) {
+  if (Number(recentForEmail[0]?.count ?? 0) >= 5) {
     return NextResponse.json(
-      { error: "Too many sign-up attempts right now. Please try again shortly." },
+      { error: "Too many sign-up attempts. Please try again shortly." },
       { status: 429 },
     );
   }
 
-  const emailHash = hashToken(email);
+  const recentForIp = await sql<{ count: string | number }>(
+    `select count(*)::int as count
+     from auth_attempts
+     where action = 'register'
+       and ip_hash = $1
+       and created_at > now() - interval '15 minutes'`,
+    [ipHash],
+  );
+  if (Number(recentForIp[0]?.count ?? 0) >= 10) {
+    return NextResponse.json(
+      { error: "Too many sign-up attempts. Please try again shortly." },
+      { status: 429 },
+    );
+  }
+
   await sql(
-    "insert into auth_attempts (email_hash, action) values ($1, 'register')",
-    [emailHash],
+    "insert into auth_attempts (email_hash, action, ip_hash) values ($1, 'register', $2)",
+    [emailHash, ipHash],
   );
 
   const existing = await sql<{ id: string }>(
@@ -75,8 +95,11 @@ export async function POST(req: NextRequest) {
   );
   if (existing.length > 0) {
     return NextResponse.json(
-      { error: "An account with this email already exists. Please sign in instead." },
-      { status: 409 },
+      {
+        error:
+          "Could not complete registration with these details. Try signing in, or use a different email.",
+      },
+      { status: 400 },
     );
   }
 

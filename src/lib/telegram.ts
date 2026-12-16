@@ -263,7 +263,8 @@ export async function syncTelegramReplies(): Promise<void> {
       }
     }
 
-    // Plain text with no reply/prefix: route to the most recent active visitor chat.
+    // Plain text with no reply/prefix: only when exactly one active visitor chat
+    // exists, so a support reply cannot land on a different client's session.
     if (!sessionId) {
       const recent = await sql<{ id: string }>(
         `select cs.id
@@ -274,11 +275,11 @@ export async function syncTelegramReplies(): Promise<void> {
            where cm.session_id = cs.id
              and cm.sender = 'visitor'
          )
-           and cs.updated_at > now() - interval '24 hours'
+           and cs.updated_at > now() - interval '2 hours'
          order by cs.updated_at desc
-         limit 1`,
+         limit 2`,
       );
-      if (recent.length > 0) {
+      if (recent.length === 1) {
         sessionId = recent[0].id;
       }
     }
