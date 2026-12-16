@@ -246,24 +246,27 @@ export function AccountSettingsPanel({
   const idDocs = documents.filter((d) => d.docType === "government_id");
   const extraDocs = documents.filter((d) => d.docType === "additional");
 
+  const fieldClass =
+    "h-10 border-white/15 bg-white/8 text-white placeholder:text-white/35 focus-visible:border-[#f59a1a]/60 focus-visible:ring-[#f59a1a]/30";
+
   return (
-    <section className="space-y-5 rounded-2xl border border-border bg-white p-6 shadow-2xs">
+    <section className="space-y-4 rounded-2xl border border-white/10 bg-[#081628]/85 p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,0.28)] backdrop-blur-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50">
             Account settings
           </p>
-          <h2 className="mt-1 font-display text-2xl font-semibold text-[#0b1f3a]">
+          <h2 className="mt-1 font-display text-2xl font-semibold text-white">
             Security, profile & verification
           </h2>
         </div>
         <span
           className={
             verificationStatus === "verified"
-              ? "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-xs font-semibold text-emerald-700"
+              ? "inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300"
               : verificationStatus === "pending"
-                ? "inline-flex items-center gap-1.5 rounded-full bg-amber-500/12 px-3 py-1 text-xs font-semibold text-amber-800"
-                : "inline-flex items-center gap-1.5 rounded-full bg-slate-500/10 px-3 py-1 text-xs font-semibold text-slate-700"
+                ? "inline-flex items-center gap-1.5 rounded-full bg-[#f59a1a]/18 px-3 py-1 text-xs font-semibold text-[#f59a1a]"
+                : "inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/70"
           }
         >
           {verificationStatus === "verified" ? (
@@ -275,59 +278,59 @@ export function AccountSettingsPanel({
         </span>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <form
           onSubmit={handleSaveProfile}
-          className="rounded-xl border border-border bg-background/40 p-4"
+          className="rounded-xl border border-white/10 bg-white/5 p-4"
         >
           <div className="mb-3 flex items-center gap-2">
             <UserRound className="h-4 w-4 text-[#f59a1a]" />
-            <h3 className="font-display text-base font-semibold text-[#0b1f3a]">
+            <h3 className="font-display text-base font-semibold text-white">
               Edit personal information
             </h3>
           </div>
           <div className="grid gap-3">
-            <label className="grid gap-1 text-sm font-medium">
+            <label className="grid gap-1 text-sm font-medium text-white/80">
               First name
               <Input
                 required
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
-                className="h-10"
+                className={fieldClass}
               />
             </label>
-            <label className="grid gap-1 text-sm font-medium">
+            <label className="grid gap-1 text-sm font-medium text-white/80">
               Middle name (optional)
               <Input
                 value={middleName}
                 onChange={(e) => setMiddleName(e.target.value)}
-                className="h-10"
+                className={fieldClass}
               />
             </label>
-            <label className="grid gap-1 text-sm font-medium">
+            <label className="grid gap-1 text-sm font-medium text-white/80">
               Last name
               <Input
                 required
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
-                className="h-10"
+                className={fieldClass}
               />
             </label>
-            <label className="grid gap-1 text-sm font-medium">
+            <label className="grid gap-1 text-sm font-medium text-white/80">
               Phone (optional)
               <Input
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="h-10"
+                className={fieldClass}
               />
             </label>
-            <label className="grid gap-1 text-sm font-medium">
+            <label className="grid gap-1 text-sm font-medium text-white/80">
               Country
               <select
                 required
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
-                className="h-10 rounded-lg border border-input bg-white px-3 text-sm"
+                className="h-10 rounded-lg border border-white/15 bg-[#0b1f3a] px-3 text-sm text-white"
               >
                 <option value="">Select country</option>
                 {COUNTRIES.map((c) => (
@@ -337,7 +340,7 @@ export function AccountSettingsPanel({
                 ))}
               </select>
             </label>
-            <label className="grid gap-1 text-sm font-medium">
+            <label className="grid gap-1 text-sm font-medium text-white/80">
               Age
               <Input
                 required
@@ -346,20 +349,20 @@ export function AccountSettingsPanel({
                 max={120}
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
-                className="h-10"
+                className={fieldClass}
               />
             </label>
           </div>
           {profileError ? (
-            <p className="mt-3 text-sm text-red-700">{profileError}</p>
+            <p className="mt-3 text-sm text-red-300">{profileError}</p>
           ) : null}
           {profileNotice ? (
-            <p className="mt-3 text-sm text-emerald-700">{profileNotice}</p>
+            <p className="mt-3 text-sm text-emerald-300">{profileNotice}</p>
           ) : null}
           <Button
             type="submit"
             disabled={savingProfile}
-            className="mt-4 h-10 bg-[#0b1f3a] text-white hover:bg-[#13325c]"
+            className="mt-4 h-10 bg-[#f59a1a] text-[#1a1205] hover:bg-[#e58e12]"
           >
             {savingProfile ? "Saving…" : "Save personal information"}
           </Button>
@@ -367,82 +370,82 @@ export function AccountSettingsPanel({
 
         <form
           onSubmit={handleChangePassword}
-          className="rounded-xl border border-border bg-background/40 p-4"
+          className="rounded-xl border border-white/10 bg-white/5 p-4"
         >
           <div className="mb-3 flex items-center gap-2">
             <KeyRound className="h-4 w-4 text-[#f59a1a]" />
-            <h3 className="font-display text-base font-semibold text-[#0b1f3a]">
+            <h3 className="font-display text-base font-semibold text-white">
               Change password
             </h3>
           </div>
           <div className="grid gap-3">
-            <label className="grid gap-1 text-sm font-medium">
+            <label className="grid gap-1 text-sm font-medium text-white/80">
               Current password
               <Input
                 type="password"
                 required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="h-10"
+                className={fieldClass}
               />
             </label>
-            <label className="grid gap-1 text-sm font-medium">
+            <label className="grid gap-1 text-sm font-medium text-white/80">
               New password
               <Input
                 type="password"
                 required
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="h-10"
+                className={fieldClass}
               />
             </label>
-            <label className="grid gap-1 text-sm font-medium">
+            <label className="grid gap-1 text-sm font-medium text-white/80">
               Confirm new password
               <Input
                 type="password"
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="h-10"
+                className={fieldClass}
               />
             </label>
           </div>
           {passwordError ? (
-            <p className="mt-3 text-sm text-red-700">{passwordError}</p>
+            <p className="mt-3 text-sm text-red-300">{passwordError}</p>
           ) : null}
           {passwordNotice ? (
-            <p className="mt-3 text-sm text-emerald-700">{passwordNotice}</p>
+            <p className="mt-3 text-sm text-emerald-300">{passwordNotice}</p>
           ) : null}
           <Button
             type="submit"
             disabled={savingPassword}
-            className="mt-4 h-10 bg-[#0b1f3a] text-white hover:bg-[#13325c]"
+            className="mt-4 h-10 bg-[#f59a1a] text-[#1a1205] hover:bg-[#e58e12]"
           >
             {savingPassword ? "Updating…" : "Update password"}
           </Button>
         </form>
       </div>
 
-      <div className="rounded-xl border border-border bg-background/40 p-4">
+      <div className="rounded-xl border border-white/10 bg-white/5 p-4">
         <div className="mb-3 flex items-center gap-2">
           <IdCard className="h-4 w-4 text-[#f59a1a]" />
-          <h3 className="font-display text-base font-semibold text-[#0b1f3a]">
+          <h3 className="font-display text-base font-semibold text-white">
             Verification
           </h3>
         </div>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-white/60">
           Upload a government-issued ID (driver license or national ID).
         </p>
 
-        <label className="mt-4 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-[#0b1f3a]/25 bg-white px-4 py-5 text-sm">
-          <span className="inline-flex items-center gap-2 font-medium text-[#0b1f3a]">
-            <FileUp className="h-4 w-4" />
+        <label className="mt-4 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-white/20 bg-black/20 px-4 py-5 text-sm">
+          <span className="inline-flex items-center gap-2 font-medium text-white">
+            <FileUp className="h-4 w-4 text-[#f59a1a]" />
             Upload government ID (PDF or image)
           </span>
           <input
             type="file"
             accept=".pdf,image/*"
-            className="text-sm"
+            className="text-sm text-white/70 file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-white"
             disabled={uploadingId}
             onChange={(e) => {
               const file = e.target.files?.[0] ?? null;
@@ -452,15 +455,15 @@ export function AccountSettingsPanel({
           />
         </label>
 
-        <label className="mt-3 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-[#0b1f3a]/25 bg-white px-4 py-5 text-sm">
-          <span className="inline-flex items-center gap-2 font-medium text-[#0b1f3a]">
-            <FileUp className="h-4 w-4" />
+        <label className="mt-3 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-white/20 bg-black/20 px-4 py-5 text-sm">
+          <span className="inline-flex items-center gap-2 font-medium text-white">
+            <FileUp className="h-4 w-4 text-[#f59a1a]" />
             Upload additional documentation (PDF, image, Excel, Word)
           </span>
           <input
             type="file"
             accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.xls,.xlsx,.doc,.docx,image/*,application/pdf"
-            className="text-sm"
+            className="text-sm text-white/70 file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-white"
             disabled={uploadingExtra}
             onChange={(e) => {
               const file = e.target.files?.[0] ?? null;
@@ -471,33 +474,33 @@ export function AccountSettingsPanel({
         </label>
 
         {docsError ? (
-          <p className="mt-3 text-sm text-red-700">{docsError}</p>
+          <p className="mt-3 text-sm text-red-300">{docsError}</p>
         ) : null}
         {docsNotice ? (
-          <p className="mt-3 text-sm text-emerald-700">{docsNotice}</p>
+          <p className="mt-3 text-sm text-emerald-300">{docsNotice}</p>
         ) : null}
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/50">
               Government ID uploads
             </p>
             <ul className="mt-2 space-y-2">
               {idDocs.length === 0 ? (
-                <li className="text-sm text-muted-foreground">No ID uploaded yet.</li>
+                <li className="text-sm text-white/45">No ID uploaded yet.</li>
               ) : (
                 idDocs.map((doc) => (
                   <li
                     key={doc.id}
-                    className="rounded-lg border bg-white px-3 py-2 text-sm"
+                    className="rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-sm"
                   >
                     <a
                       href={`/api/account/documents/${doc.id}`}
-                      className="font-medium text-[#0b1f3a] underline-offset-2 hover:underline"
+                      className="font-medium text-[#f59a1a] underline-offset-2 hover:underline"
                     >
                       {doc.fileName}
                     </a>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-white/45">
                       {formatBytes(doc.fileSize)}
                     </p>
                   </li>
@@ -506,27 +509,27 @@ export function AccountSettingsPanel({
             </ul>
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/50">
               Additional documentation
             </p>
             <ul className="mt-2 space-y-2">
               {extraDocs.length === 0 ? (
-                <li className="text-sm text-muted-foreground">
+                <li className="text-sm text-white/45">
                   No additional files uploaded.
                 </li>
               ) : (
                 extraDocs.map((doc) => (
                   <li
                     key={doc.id}
-                    className="rounded-lg border bg-white px-3 py-2 text-sm"
+                    className="rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-sm"
                   >
                     <a
                       href={`/api/account/documents/${doc.id}`}
-                      className="font-medium text-[#0b1f3a] underline-offset-2 hover:underline"
+                      className="font-medium text-[#f59a1a] underline-offset-2 hover:underline"
                     >
                       {doc.fileName}
                     </a>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-white/45">
                       {formatBytes(doc.fileSize)}
                     </p>
                   </li>

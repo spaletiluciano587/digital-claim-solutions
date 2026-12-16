@@ -233,23 +233,23 @@ function PortfolioChartCard({
   }, [view]);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-white shadow-2xs">
-      <div className="border-b border-border/70 bg-gradient-to-r from-[#071324] via-[#0b1f3a] to-[#12315a] px-6 py-5 text-white">
+    <section className="overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(160deg,#071324_0%,#0b1f3a_55%,#102848_100%)] text-white shadow-[0_20px_50px_rgba(7,19,36,0.45)]">
+      <div className="border-b border-white/10 px-6 py-5 sm:px-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/65">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/55">
               Portfolio value (EUR)
             </p>
             <p className="mt-1 font-display text-3xl font-bold tracking-tight">
               {formatEur(last)}
             </p>
-            <p className="mt-1 text-sm text-white/70">
+            <p className="mt-1 text-sm text-white/65">
               Fiat + crypto marked to euro for the selected range
             </p>
           </div>
           {chartStatus === "ready" && last > 0 ? (
-            <div className="text-left sm:text-right">
-              <p className="text-xs font-medium text-white/65">
+            <div className="rounded-xl border border-white/12 bg-white/6 px-4 py-3 text-left sm:text-right">
+              <p className="text-xs font-medium text-white/55">
                 Change over {days} days
               </p>
               <p
@@ -262,26 +262,26 @@ function PortfolioChartCard({
               </p>
             </div>
           ) : (
-            <div className="rounded-xl border border-white/15 bg-white/8 px-4 py-3 text-sm text-white/80">
+            <div className="rounded-xl border border-white/12 bg-white/6 px-4 py-3 text-sm text-white/75">
               Chart updates when balances are assigned
             </div>
           )}
         </div>
       </div>
 
-      <div className="px-6 py-5">
+      <div className="px-6 py-5 sm:px-7">
         <div className="flex gap-2">
           {RANGES.map((r) => (
             <Button
               key={r.days}
               type="button"
               size="sm"
-              variant={days === r.days ? "default" : "outline"}
+              variant="outline"
               onClick={() => setDays(r.days)}
               className={
                 days === r.days
-                  ? "bg-[#0b1f3a] text-white hover:bg-[#13325c]"
-                  : ""
+                  ? "border-[#f59a1a]/50 bg-[#f59a1a] text-[#1a1205] hover:bg-[#e58e12]"
+                  : "border-white/15 bg-white/5 text-white hover:bg-white/10"
               }
             >
               {r.label}
@@ -291,14 +291,14 @@ function PortfolioChartCard({
 
         <div className="mt-4">
           {chartStatus === "loading" ? (
-            <div className="h-56 animate-pulse rounded-xl bg-muted" />
+            <div className="h-56 animate-pulse rounded-xl bg-white/8" />
           ) : chartStatus === "error" || !geometry ? (
-            <p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
+            <p className="rounded-xl border border-dashed border-white/20 px-4 py-10 text-center text-sm text-white/60">
               The portfolio chart could not load right now. Try another range in
               a moment.
             </p>
           ) : (
-            <div className="overflow-hidden rounded-xl border border-border bg-[linear-gradient(180deg,rgba(245,154,26,0.12),transparent_68%)]">
+            <div className="overflow-hidden rounded-xl border border-white/10 bg-[linear-gradient(180deg,rgba(245,154,26,0.18),rgba(7,19,36,0.2)_68%)]">
               <svg
                 viewBox={`0 0 ${geometry.width} ${geometry.height}`}
                 className="h-56 w-full text-[#f59a1a]"
@@ -313,7 +313,7 @@ function PortfolioChartCard({
                     <stop
                       offset="0%"
                       stopColor="currentColor"
-                      stopOpacity="0.34"
+                      stopOpacity="0.42"
                     />
                     <stop
                       offset="100%"
@@ -497,375 +497,391 @@ export default function AccountPage() {
     <>
       <SiteHeader />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 pb-24">
-        {loading ? (
-          <div className="space-y-4">
-            <div className="h-40 animate-pulse rounded-2xl bg-white" />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="h-28 animate-pulse rounded-2xl bg-white" />
-              <div className="h-28 animate-pulse rounded-2xl bg-white" />
-              <div className="h-28 animate-pulse rounded-2xl bg-white" />
-            </div>
-            <div className="h-64 animate-pulse rounded-2xl bg-white" />
-          </div>
-        ) : !client ? (
-          <section className="mx-auto max-w-xl rounded-2xl border border-border bg-white p-8 text-center shadow-sm">
-            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#0b1f3a] text-[#f59a1a]">
-              <ShieldCheck className="h-6 w-6" aria-hidden="true" />
-            </div>
-            <h1 className="mt-4 font-display text-3xl font-bold text-[#0b1f3a]">
-              Client account portal
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Sign in to view your account balances and case status, or register
-              in two quick steps to create your client account.
-            </p>
-            <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <Link
-                href="/register"
-                className={buttonVariants({
-                  size: "lg",
-                  className:
-                    "h-11 rounded-xl bg-[#f59a1a] px-6 text-sm font-semibold text-[#1a1205] hover:bg-[#e58e12]",
-                })}
-              >
-                Create account
-              </Link>
-              <Link
-                href="/login"
-                className={buttonVariants({
-                  size: "lg",
-                  variant: "outline",
-                  className: "h-11 rounded-xl px-6 text-sm font-semibold",
-                })}
-              >
-                Client sign in
-              </Link>
-            </div>
-          </section>
-        ) : (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  Client banking overview
-                </p>
-                <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-[#0b1f3a] sm:text-4xl">
-                  Welcome, {client.fullName || client.email}
-                </h1>
+      <main className="relative min-h-[calc(100vh-4.5rem)] flex-1 overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_85%_-10%,rgba(245,154,26,0.18),transparent_55%),radial-gradient(ellipse_55%_45%_at_5%_30%,rgba(56,130,246,0.14),transparent_60%),linear-gradient(165deg,#050d18_0%,#0a1a31_42%,#0d2344_100%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(180,210,245,0.5) 1px, transparent 1px), linear-gradient(to bottom, rgba(180,210,245,0.5) 1px, transparent 1px)",
+            backgroundSize: "44px 44px",
+            maskImage:
+              "linear-gradient(to bottom, rgba(0,0,0,0.55), transparent 85%)",
+          }}
+        />
+
+        <div className="relative mx-auto w-full max-w-5xl px-4 py-8 pb-24">
+          {loading ? (
+            <div className="space-y-4">
+              <div className="h-40 animate-pulse rounded-2xl bg-white/8" />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="h-36 animate-pulse rounded-2xl bg-white/8" />
+                <div className="h-36 animate-pulse rounded-2xl bg-white/8" />
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="h-64 animate-pulse rounded-2xl bg-white/8" />
+            </div>
+          ) : !client ? (
+            <section className="mx-auto max-w-xl rounded-2xl border border-white/12 bg-[#0b1f3a]/75 p-8 text-center text-white shadow-[0_24px_60px_rgba(0,0,0,0.35)] backdrop-blur-sm">
+              <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#f59a1a]/15 text-[#f59a1a]">
+                <ShieldCheck className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <h1 className="mt-4 font-display text-3xl font-bold">
+                Client account portal
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-white/70">
+                Sign in to view your account balances and case status, or
+                register in two quick steps to create your client account.
+              </p>
+              <div className="mt-7 flex flex-wrap justify-center gap-3">
                 <Link
-                  href="/onboarding"
+                  href="/register"
                   className={buttonVariants({
-                    variant: "outline",
-                    size: "sm",
-                    className: "h-9 rounded-lg bg-white px-3.5",
+                    size: "lg",
+                    className:
+                      "h-11 rounded-xl bg-[#f59a1a] px-6 text-sm font-semibold text-[#1a1205] hover:bg-[#e58e12]",
                   })}
                 >
-                  <Pencil className="mr-1.5 h-3.5 w-3.5" />
-                  Edit details
+                  Create account
                 </Link>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={signingOut}
-                  onClick={() => void handleSignOut()}
-                  className="h-9 rounded-lg bg-white px-3.5"
+                <Link
+                  href="/login"
+                  className={buttonVariants({
+                    size: "lg",
+                    variant: "outline",
+                    className:
+                      "h-11 rounded-xl border-white/25 bg-white/5 px-6 text-sm font-semibold text-white hover:bg-white/10",
+                  })}
                 >
-                  <LogOut className="mr-1.5 h-3.5 w-3.5" />
-                  {signingOut ? "Signing out..." : "Sign out"}
-                </Button>
-              </div>
-            </div>
-
-            <section className="overflow-hidden rounded-2xl border border-[#0b1f3a]/20 bg-[radial-gradient(circle_at_top_right,rgba(245,154,26,0.22),transparent_42%),linear-gradient(135deg,#071324,#0b1f3a_48%,#12315a)] p-6 text-white shadow-sm sm:p-7">
-              <div className="flex flex-wrap items-start justify-between gap-5">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/65">
-                    {primaryFiat
-                      ? `Live ${primaryFiat.code} value`
-                      : "Available balance"}
-                  </p>
-                  <p className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                    {primaryFiat
-                      ? formatFiat(primaryFiat.code, liveFiatValue)
-                      : formatEur(0)}
-                  </p>
-                  <p className="mt-2 text-sm text-white/75">
-                    {visibleCrypto.length > 0
-                      ? `${pricesLabel} from your crypto holdings`
-                      : hasAnyBalance(balances)
-                        ? "Balances assigned to your case account"
-                        : "Balances start at zero until funds are assigned"}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-white/15 bg-white/8 px-4 py-3 backdrop-blur-sm">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">
-                    Account number
-                  </p>
-                  <p className="mt-1 font-mono text-sm tracking-wide text-white">
-                    {maskAccountId(client.id)}
-                  </p>
-                  <p className="mt-2 text-xs text-white/65">
-                    {primaryFiat
-                      ? `Display currency: ${primaryFiat.code}`
-                      : "No fiat assigned yet"}
-                  </p>
-                </div>
+                  Client sign in
+                </Link>
               </div>
             </section>
-
-            {primaryFiat || visibleCrypto.length > 0 ? (
-              <section className="overflow-hidden rounded-2xl border border-border bg-white shadow-2xs">
-                <div className="border-b border-border/70 px-6 py-4 sm:px-8">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    Account holdings
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#f59a1a]/90">
+                    Client banking overview
                   </p>
-                  <h2 className="mt-1 font-display text-xl font-semibold text-[#0b1f3a]">
-                    Balances overview
-                  </h2>
+                  <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                    Welcome, {client.fullName || client.email}
+                  </h1>
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/onboarding"
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                      className:
+                        "h-9 rounded-lg border-white/20 bg-white/8 px-3.5 text-white hover:bg-white/12",
+                    })}
+                  >
+                    <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                    Edit details
+                  </Link>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={signingOut}
+                    onClick={() => void handleSignOut()}
+                    className="h-9 rounded-lg border-white/20 bg-white/8 px-3.5 text-white hover:bg-white/12"
+                  >
+                    <LogOut className="mr-1.5 h-3.5 w-3.5" />
+                    {signingOut ? "Signing out..." : "Sign out"}
+                  </Button>
+                </div>
+              </div>
 
-                <div className="grid md:grid-cols-2">
-                  <article className="flex flex-col justify-between border-b border-border/70 px-6 py-7 sm:px-8 md:border-r md:border-b-0">
-                    <div className="flex items-center gap-3">
-                      <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#0b1f3a] text-[#f59a1a]">
-                        <Euro className="h-5 w-5" aria-hidden="true" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                          Fiat balance
-                        </p>
-                        <h3 className="font-display text-lg font-semibold text-[#0b1f3a]">
-                          {primaryFiat ? primaryFiat.label : "Fiat"}
-                        </h3>
-                      </div>
-                    </div>
-                    <div className="mt-8">
-                      <p className="font-display text-3xl font-bold tracking-tight text-[#0b1f3a] sm:text-4xl">
-                        {primaryFiat
-                          ? formatFiat(primaryFiat.code, liveFiatValue)
-                          : formatEur(0)}
-                      </p>
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        {visibleCrypto.length > 0
-                          ? "Live market value of your crypto holdings"
-                          : "Assigned fiat balance"}
-                      </p>
-                    </div>
-                  </article>
+              <section className="overflow-hidden rounded-2xl border border-white/12 bg-[radial-gradient(circle_at_top_right,rgba(245,154,26,0.28),transparent_42%),linear-gradient(135deg,#06101f,#0b1f3a_48%,#153563)] p-6 text-white shadow-[0_20px_50px_rgba(0,0,0,0.35)] sm:p-7">
+                <div className="flex flex-wrap items-start justify-between gap-5">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">
+                      {primaryFiat
+                        ? `Live ${primaryFiat.code} value`
+                        : "Available balance"}
+                    </p>
+                    <p className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
+                      {primaryFiat
+                        ? formatFiat(primaryFiat.code, liveFiatValue)
+                        : formatEur(0)}
+                    </p>
+                    <p className="mt-2 text-sm text-white/70">
+                      {visibleCrypto.length > 0
+                        ? `${pricesLabel} from your crypto holdings`
+                        : hasAnyBalance(balances)
+                          ? "Balances assigned to your case account"
+                          : "Balances start at zero until funds are assigned"}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-white/15 bg-black/20 px-4 py-3 backdrop-blur-sm">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/55">
+                      Account number
+                    </p>
+                    <p className="mt-1 font-mono text-sm tracking-wide text-white">
+                      {maskAccountId(client.id)}
+                    </p>
+                    <p className="mt-2 text-xs text-white/60">
+                      {primaryFiat
+                        ? `Display currency: ${primaryFiat.code}`
+                        : "No fiat assigned yet"}
+                    </p>
+                  </div>
+                </div>
+              </section>
 
-                  <article className="flex flex-col justify-between px-6 py-7 sm:px-8">
-                    <div className="flex items-center gap-3">
-                      <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#0b1f3a]/08 text-[#0b1f3a]">
-                        {visibleCrypto[0]?.symbol === "BTC" ? (
-                          <Bitcoin className="h-5 w-5" aria-hidden="true" />
-                        ) : (
-                          <Wallet className="h-5 w-5" aria-hidden="true" />
-                        )}
+              {primaryFiat || visibleCrypto.length > 0 ? (
+                <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#081628]/85 text-white shadow-[0_18px_40px_rgba(0,0,0,0.3)] backdrop-blur-sm">
+                  <div className="border-b border-white/10 px-6 py-4 sm:px-7">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50">
+                      Account holdings
+                    </p>
+                    <h2 className="mt-1 font-display text-xl font-semibold text-white">
+                      Balances overview
+                    </h2>
+                  </div>
+
+                  <div className="grid md:grid-cols-2">
+                    <article className="flex flex-col justify-between border-b border-white/10 bg-[linear-gradient(180deg,rgba(245,154,26,0.08),transparent_70%)] px-6 py-6 sm:px-7 md:border-r md:border-b-0">
+                      <div className="flex items-center gap-3">
+                        <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#f59a1a]/15 text-[#f59a1a]">
+                          <Euro className="h-5 w-5" aria-hidden="true" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/50">
+                            Fiat balance
+                          </p>
+                          <h3 className="font-display text-lg font-semibold text-white">
+                            {primaryFiat ? primaryFiat.label : "Fiat"}
+                          </h3>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                          Crypto balance
+                      <div className="mt-7">
+                        <p className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                          {primaryFiat
+                            ? formatFiat(primaryFiat.code, liveFiatValue)
+                            : formatEur(0)}
                         </p>
-                        <h3 className="font-display text-lg font-semibold text-[#0b1f3a]">
-                          {visibleCrypto.length === 1
-                            ? visibleCrypto[0].label
-                            : "Digital assets"}
-                        </h3>
+                        <p className="mt-2 text-sm text-white/55">
+                          {visibleCrypto.length > 0
+                            ? "Live market value of your crypto holdings"
+                            : "Assigned fiat balance"}
+                        </p>
                       </div>
-                    </div>
-                    <div className="mt-8 space-y-4">
-                      {visibleCrypto.length > 0 ? (
-                        visibleCrypto.map((asset) => (
-                          <div
-                            key={asset.id}
-                            className="flex items-end justify-between gap-4 border-b border-border/60 pb-3 last:border-b-0 last:pb-0"
-                          >
-                            <div>
-                              <p className="text-sm font-medium text-[#0b1f3a]">
-                                {asset.label}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                {asset.symbol}
+                    </article>
+
+                    <article className="flex flex-col justify-between bg-[linear-gradient(180deg,rgba(56,130,246,0.1),transparent_70%)] px-6 py-6 sm:px-7">
+                      <div className="flex items-center gap-3">
+                        <div className="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-[#f59a1a]">
+                          {visibleCrypto[0]?.symbol === "BTC" ? (
+                            <Bitcoin className="h-5 w-5" aria-hidden="true" />
+                          ) : (
+                            <Wallet className="h-5 w-5" aria-hidden="true" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/50">
+                            Crypto balance
+                          </p>
+                          <h3 className="font-display text-lg font-semibold text-white">
+                            {visibleCrypto.length === 1
+                              ? visibleCrypto[0].label
+                              : "Digital assets"}
+                          </h3>
+                        </div>
+                      </div>
+                      <div className="mt-7 space-y-3">
+                        {visibleCrypto.length > 0 ? (
+                          visibleCrypto.map((asset) => (
+                            <div
+                              key={asset.id}
+                              className="flex items-end justify-between gap-4 rounded-xl border border-white/8 bg-black/20 px-3.5 py-3"
+                            >
+                              <div>
+                                <p className="text-sm font-medium text-white">
+                                  {asset.label}
+                                </p>
+                                <p className="text-xs text-white/50">
+                                  {asset.symbol}
+                                </p>
+                              </div>
+                              <p className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                                {formatCryptoAmount(balances[asset.field])}{" "}
+                                <span className="text-lg font-semibold text-white/55">
+                                  {asset.symbol}
+                                </span>
                               </p>
                             </div>
-                            <p className="font-display text-2xl font-bold tracking-tight text-[#0b1f3a] sm:text-3xl">
-                              {formatCryptoAmount(balances[asset.field])}{" "}
-                              <span className="text-lg font-semibold text-muted-foreground">
-                                {asset.symbol}
-                              </span>
-                            </p>
-                          </div>
-                        ))
-                      ) : (
-                        <p className="font-display text-3xl font-bold tracking-tight text-[#0b1f3a]">
-                          0
-                        </p>
-                      )}
-                    </div>
-                  </article>
-                </div>
-              </section>
-            ) : null}
+                          ))
+                        ) : (
+                          <p className="font-display text-3xl font-bold tracking-tight text-white">
+                            0
+                          </p>
+                        )}
+                      </div>
+                    </article>
+                  </div>
+                </section>
+              ) : null}
 
-            <PortfolioChartCard balances={balances} fxToEur={fxToEur} />
+              <PortfolioChartCard balances={balances} fxToEur={fxToEur} />
 
-            <AccountSettingsPanel
-              client={{
-                email: client.email,
-                firstName: client.firstName,
-                middleName: client.middleName,
-                lastName: client.lastName,
-                phone: client.phone,
-                country: client.country,
-                age: client.age,
-                verificationStatus: client.verificationStatus ?? "unverified",
-              }}
-              onClientUpdated={(next) => {
-                setClient((prev) => {
-                  if (!prev) return prev;
-                  const firstName = next.firstName ?? prev.firstName;
-                  const middleName = next.middleName ?? prev.middleName;
-                  const lastName = next.lastName ?? prev.lastName;
-                  const fullName = [firstName, middleName, lastName]
-                    .map((p) => p.trim())
-                    .filter(Boolean)
-                    .join(" ");
-                  return {
-                    ...prev,
-                    ...next,
-                    firstName,
-                    middleName,
-                    lastName,
-                    fullName,
-                  };
-                });
-              }}
-            />
+              <AccountSettingsPanel
+                client={{
+                  email: client.email,
+                  firstName: client.firstName,
+                  middleName: client.middleName,
+                  lastName: client.lastName,
+                  phone: client.phone,
+                  country: client.country,
+                  age: client.age,
+                  verificationStatus:
+                    client.verificationStatus ?? "unverified",
+                }}
+                onClientUpdated={(next) => {
+                  setClient((prev) => {
+                    if (!prev) return prev;
+                    const firstName = next.firstName ?? prev.firstName;
+                    const middleName = next.middleName ?? prev.middleName;
+                    const lastName = next.lastName ?? prev.lastName;
+                    const fullName = [firstName, middleName, lastName]
+                      .map((p) => p.trim())
+                      .filter(Boolean)
+                      .join(" ");
+                    return {
+                      ...prev,
+                      ...next,
+                      firstName,
+                      middleName,
+                      lastName,
+                      fullName,
+                    };
+                  });
+                }}
+              />
 
-            <section className="rounded-2xl border border-border bg-white p-6 shadow-2xs">
-              <div className="flex items-center gap-2.5">
-                <User className="h-4 w-4 text-[#f59a1a]" aria-hidden="true" />
-                <h2 className="font-display text-lg font-semibold text-[#0b1f3a]">
-                  Your account details
-                </h2>
-              </div>
-
-              <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <div className="rounded-xl bg-background/70 p-3.5">
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Full name
-                  </dt>
-                  <dd className="mt-1 font-semibold text-foreground">
-                    {client.fullName}
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-background/70 p-3.5">
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Email
-                  </dt>
-                  <dd className="mt-1 break-all font-medium text-foreground">
-                    {client.email}
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-background/70 p-3.5">
-                  <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                    <Phone className="h-3.5 w-3.5" />
-                    Phone number
-                  </dt>
-                  <dd className="mt-1 font-medium text-foreground">
-                    {client.phone || "Not provided"}
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-background/70 p-3.5">
-                  <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                    <Globe className="h-3.5 w-3.5" />
-                    Country
-                  </dt>
-                  <dd className="mt-1 font-medium text-foreground">
-                    {client.country}
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-background/70 p-3.5">
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Age
-                  </dt>
-                  <dd className="mt-1 font-medium text-foreground">
-                    {client.age ?? "—"}
-                  </dd>
-                </div>
-              </dl>
-            </section>
-
-            <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#0b1f3a]/15 bg-gradient-to-r from-[#0b1f3a] to-[#153563] p-5 text-white shadow-sm">
-              <div className="flex items-start gap-3.5">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/12 text-[#f59a1a]">
-                  <Headset className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div>
+              <section className="rounded-2xl border border-white/10 bg-[#081628]/85 p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,0.28)] backdrop-blur-sm">
+                <div className="flex items-center gap-2.5">
+                  <User className="h-4 w-4 text-[#f59a1a]" aria-hidden="true" />
                   <h2 className="font-display text-lg font-semibold">
-                    Need help with your case?
+                    Your account details
                   </h2>
-                  <p className="mt-0.5 text-sm text-white/80">
-                    Chat directly with a live human support member — replies
-                    come straight from our team.
-                  </p>
                 </div>
-              </div>
-              <Button
-                type="button"
-                onClick={openLiveSupportChat}
-                className="h-10 rounded-xl bg-[#f59a1a] px-4 text-sm font-semibold text-[#1a1205] hover:bg-[#e58e12]"
-              >
-                Chat with human support
-              </Button>
-            </section>
 
-            {balances.clientNote ? (
-              <section className="rounded-2xl border border-border bg-white p-6 shadow-2xs">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  Note from the team
-                </p>
-                <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-foreground">
-                  {balances.clientNote}
-                </p>
+                <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="rounded-xl border border-white/8 bg-white/5 p-3.5">
+                    <dt className="text-xs font-medium text-white/50">
+                      Full name
+                    </dt>
+                    <dd className="mt-1 font-semibold text-white">
+                      {client.fullName}
+                    </dd>
+                  </div>
+                  <div className="rounded-xl border border-white/8 bg-white/5 p-3.5">
+                    <dt className="text-xs font-medium text-white/50">Email</dt>
+                    <dd className="mt-1 break-all font-medium text-white">
+                      {client.email}
+                    </dd>
+                  </div>
+                  <div className="rounded-xl border border-white/8 bg-white/5 p-3.5">
+                    <dt className="flex items-center gap-1.5 text-xs font-medium text-white/50">
+                      <Phone className="h-3.5 w-3.5" />
+                      Phone number
+                    </dt>
+                    <dd className="mt-1 font-medium text-white">
+                      {client.phone || "Not provided"}
+                    </dd>
+                  </div>
+                  <div className="rounded-xl border border-white/8 bg-white/5 p-3.5">
+                    <dt className="flex items-center gap-1.5 text-xs font-medium text-white/50">
+                      <Globe className="h-3.5 w-3.5" />
+                      Country
+                    </dt>
+                    <dd className="mt-1 font-medium text-white">
+                      {client.country}
+                    </dd>
+                  </div>
+                  <div className="rounded-xl border border-white/8 bg-white/5 p-3.5">
+                    <dt className="text-xs font-medium text-white/50">Age</dt>
+                    <dd className="mt-1 font-medium text-white">
+                      {client.age ?? "—"}
+                    </dd>
+                  </div>
+                </dl>
               </section>
-            ) : null}
 
-            {balances.walletAddress ? (
-              <section className="rounded-2xl border border-border bg-white p-6 shadow-2xs">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  Wallet address
-                </p>
-                <p className="mt-3 break-all font-mono text-sm text-foreground">
-                  {balances.walletAddress}
-                </p>
+              <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/12 bg-[linear-gradient(90deg,#0b1f3a,#1a3f6d)] p-5 text-white shadow-[0_16px_36px_rgba(0,0,0,0.28)]">
+                <div className="flex items-start gap-3.5">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f59a1a]/18 text-[#f59a1a]">
+                    <Headset className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-lg font-semibold">
+                      Need help with your case?
+                    </h2>
+                    <p className="mt-0.5 text-sm text-white/75">
+                      Chat directly with a live human support member — replies
+                      come straight from our team.
+                    </p>
+                  </div>
+                </div>
                 <Button
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void handleCopyWallet()}
-                  className="mt-4"
+                  onClick={openLiveSupportChat}
+                  className="h-10 rounded-xl bg-[#f59a1a] px-4 text-sm font-semibold text-[#1a1205] hover:bg-[#e58e12]"
                 >
-                  {copied ? (
-                    <>
-                      <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-600" />
-                      Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="mr-1.5 h-3.5 w-3.5" />
-                      Copy address
-                    </>
-                  )}
+                  Chat with human support
                 </Button>
               </section>
-            ) : null}
-          </div>
-        )}
+
+              {balances.clientNote ? (
+                <section className="rounded-2xl border border-white/10 bg-[#081628]/85 p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50">
+                    Note from the team
+                  </p>
+                  <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-white/90">
+                    {balances.clientNote}
+                  </p>
+                </section>
+              ) : null}
+
+              {balances.walletAddress ? (
+                <section className="rounded-2xl border border-white/10 bg-[#081628]/85 p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50">
+                    Wallet address
+                  </p>
+                  <p className="mt-3 break-all font-mono text-sm text-white/90">
+                    {balances.walletAddress}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleCopyWallet()}
+                    className="mt-4 border-white/20 bg-white/8 text-white hover:bg-white/12"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-300" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="mr-1.5 h-3.5 w-3.5" />
+                        Copy address
+                      </>
+                    )}
+                  </Button>
+                </section>
+              ) : null}
+            </div>
+          )}
+        </div>
       </main>
 
       <LiveSupportChat sourcePage="account" />
