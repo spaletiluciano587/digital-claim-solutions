@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
     profile_completed: boolean;
   }>(
     `select id, email, password_hash, first_name, middle_name, last_name,
-            phone, country, age, profile_completed
+            phone, country, age, profile_completed, verification_status
      from clients
      where email = $1
      limit 1`,

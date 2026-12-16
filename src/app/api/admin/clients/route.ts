@@ -17,6 +17,7 @@ interface ClientListRow extends AccountDetailsRow {
   country: string;
   age: number | null;
   profile_completed: boolean;
+  verification_status?: string | null;
   created_at: string | Date;
 }
 
@@ -38,7 +39,7 @@ export async function GET(req: NextRequest) {
 
   const rows = await sql<ClientListRow>(
     `select c.id, c.email, c.first_name, c.middle_name, c.last_name,
-            c.phone, c.country, c.age, c.profile_completed, c.created_at,
+            c.phone, c.country, c.age, c.profile_completed, c.verification_status, c.created_at,
             d.amount_eur, d.amount_usd, d.amount_cad, d.amount_gbp,
             d.amount_btc, d.amount_eth, d.amount_usdt, d.amount_sol,
             d.asset_id, d.asset_symbol, d.amount, d.wallet_address, d.client_note
@@ -65,6 +66,11 @@ export async function GET(req: NextRequest) {
       age:
         row.age === null || row.age === undefined ? null : Number(row.age),
       profileCompleted: Boolean(row.profile_completed),
+      verificationStatus:
+        row.verification_status === "pending" ||
+        row.verification_status === "verified"
+          ? row.verification_status
+          : "unverified",
       createdAt:
         row.created_at instanceof Date
           ? row.created_at.toISOString()

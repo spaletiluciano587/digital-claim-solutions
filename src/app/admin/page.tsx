@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  BadgeCheck,
+  FileText,
   LockKeyhole,
   MessageSquareReply,
   Save,
@@ -29,9 +31,19 @@ interface RegisteredClient {
   country: string;
   age: number | null;
   profileCompleted: boolean;
+  verificationStatus?: "unverified" | "pending" | "verified";
   createdAt: string;
   balances: AccountBalances;
   hasBalances: boolean;
+}
+
+interface ClientDocumentItem {
+  id: string;
+  docType: "government_id" | "additional";
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+  createdAt: string;
 }
 
 type DisplayCurrency = (typeof FIAT_CURRENCIES)[number]["code"];
@@ -123,6 +135,16 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
   const [saveNotice, setSaveNotice] = useState("");
   const [saveError, setSaveError] = useState("");
+  const [clientDocuments, setClientDocuments] = useState<ClientDocumentItem[]>(
+    [],
+  );
+  const [docsLoading, setDocsLoading] = useState(false);
+  const [docsError, setDocsError] = useState("");
+  const [verificationStatus, setVerificationStatus] = useState<
+    "unverified" | "pending" | "verified"
+  >("unverified");
+  const [verificationNotice, setVerificationNotice] = useState("");
+  const [verificationBusy, setVerificationBusy] = useState(false);
 
   async function loadRegisteredClients() {
     setClientsLoading(true);
@@ -306,14 +328,87 @@ export default function AdminPage() {
     setSelectedId(null);
   }
 
+  async function loadClientDocuments(clientId: string) {
+    setDocsLoading(true);
+    setDocsError("");
+    try {
+      const res = await fetch(`/api/admin/clients/${clientId}/documents`, {
+        cache: "no-store",
+      });
+      const data = (await res.json()) as {
+        documents?: ClientDocumentItem[];
+        verificationStatus?: "unverified" | "pending" | "verified";
+        error?: string;
+      };
+      if (!res.ok) {
+        setClientDocuments([]);
+        setDocsError(data.error || "Could not load documents.");
+        return;
+      }
+      setClientDocuments(Array.isArray(data.documents) ? data.documents : []);
+      if (data.verificationStatus) {
+        setVerificationStatus(data.verificationStatus);
+      }
+    } catch {
+      setClientDocuments([]);
+      setDocsError("Network error while loading documents.");
+    } finally {
+      setDocsLoading(false);
+    }
+  }
+
   function handleSelectClient(client: RegisteredClient) {
     setSelectedId(client.id);
     setDraft(balancesToDraft(client.balances ?? EMPTY_BALANCES));
     setDisplayCurrency(
       detectDisplayCurrency(client.balances ?? EMPTY_BALANCES),
     );
+    setVerificationStatus(client.verificationStatus ?? "unverified");
     setSaveNotice("");
     setSaveError("");
+    setVerificationNotice("");
+    void loadClientDocuments(client.id);
+  }
+
+  async function handleSetVerification(
+    status: "verified" | "pending" | "unverified",
+  ) {
+    if (!selectedId) return;
+    setVerificationBusy(true);
+    setVerificationNotice("");
+    try {
+      const res = await fetch(
+        `/api/admin/clients/${selectedId}/verification`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        },
+      );
+      const data = (await res.json()) as {
+        error?: string;
+        verificationStatus?: "unverified" | "pending" | "verified";
+      };
+      if (!res.ok) {
+        setVerificationNotice(data.error || "Could not update verification.");
+        return;
+      }
+      if (data.verificationStatus) {
+        setVerificationStatus(data.verificationStatus);
+      }
+      setVerificationNotice(
+        status === "verified"
+          ? "Client marked as verified."
+          : status === "pending"
+            ? "Client marked as verification pending."
+            : "Client marked as not verified.",
+      );
+      await loadRegisteredClients();
+    } catch {
+      setVerificationNotice("Network error while updating verification.");
+    } finally {
+      setVerificationBusy(false);
+    }
   }
 
   async function handleSaveBalances(e: React.FormEvent) {
@@ -810,6 +905,96 @@ export default function AdminPage() {
                     ? "Saving…"
                     : `Save ${formatFiat(displayCurrency, liveTotal)} + crypto`}
                 </Button>
+
+                <div className="rounded-xl border border-border bg-background/50 p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-4 w-4 text-[#f59a1a]" />
+                        <h3 className="font-display text-base font-semibold text-[#0b1f3a]">
+                          Documents & verification
+                        </h3>
+                      </div>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Status:{" "}
+                        <strong>
+                          {verificationStatus === "verified"
+                            ? "Verified"
+                            : verificationStatus === "pending"
+                              ? "Pending"
+                              : "Not verified"}
+                        </strong>
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={verificationBusy}
+                        onClick={() => void handleSetVerification("verified")}
+                        className="bg-emerald-700 text-white hover:bg-emerald-800"
+                      >
+                        <BadgeCheck className="mr-1 h-3.5 w-3.5" />
+                        Mark verified
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={verificationBusy}
+                        onClick={() => void handleSetVerification("pending")}
+                      >
+                        Mark pending
+                      </Button>
+                    </div>
+                  </div>
+
+                  {docsError ? (
+                    <p className="mt-3 text-sm text-red-700">{docsError}</p>
+                  ) : null}
+                  {verificationNotice ? (
+                    <p className="mt-3 text-sm text-emerald-700">
+                      {verificationNotice}
+                    </p>
+                  ) : null}
+
+                  <div className="mt-3 space-y-2">
+                    {docsLoading ? (
+                      <p className="text-sm text-muted-foreground">
+                        Loading documents…
+                      </p>
+                    ) : clientDocuments.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        No documents uploaded by this client yet.
+                      </p>
+                    ) : (
+                      clientDocuments.map((doc) => (
+                        <div
+                          key={doc.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2 text-sm"
+                        >
+                          <div>
+                            <p className="font-medium text-[#0b1f3a]">
+                              {doc.fileName}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {doc.docType === "government_id"
+                                ? "Government ID"
+                                : "Additional"}{" "}
+                              · {(doc.fileSize / 1024).toFixed(1)} KB
+                            </p>
+                          </div>
+                          <a
+                            href={`/api/admin/documents/${doc.id}`}
+                            className="rounded-md border px-2.5 py-1 text-xs font-semibold text-[#0b1f3a] hover:bg-secondary"
+                          >
+                            Download
+                          </a>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
               </form>
             )}
           </section>

@@ -21,6 +21,7 @@ interface ClientRow {
   country: string;
   age: number | null;
   profile_completed: boolean;
+  verification_status?: string | null;
   created_at: string | Date;
 }
 
@@ -50,6 +51,11 @@ function mapClient(row: ClientRow) {
     country: row.country ?? "",
     age: row.age === null || row.age === undefined ? null : Number(row.age),
     profileCompleted: Boolean(row.profile_completed),
+    verificationStatus:
+      row.verification_status === "pending" ||
+      row.verification_status === "verified"
+        ? row.verification_status
+        : "unverified",
     createdAt:
       row.created_at instanceof Date
         ? row.created_at.toISOString()
@@ -60,7 +66,7 @@ function mapClient(row: ClientRow) {
 async function loadClient(id: string) {
   const clients = await sql<ClientRow>(
     `select id, email, first_name, middle_name, last_name, phone, country,
-            age, profile_completed, created_at
+            age, profile_completed, verification_status, created_at
      from clients
      where id = $1
      limit 1`,

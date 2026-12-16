@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
          profile_completed = true,
          updated_at = now()
      where id = $1
-     returning id, email, first_name, middle_name, last_name, phone, country, age, profile_completed`,
+     returning id, email, first_name, middle_name, last_name, phone, country, age, profile_completed, verification_status`,
     [client.id, firstName, middleName, lastName, phone, country, parsedAge],
   );
 

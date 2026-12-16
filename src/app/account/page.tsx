@@ -23,6 +23,7 @@ import {
   LiveSupportChat,
   openLiveSupportChat,
 } from "@/components/LiveSupportChat";
+import { AccountSettingsPanel } from "@/components/AccountSettingsPanel";
 import {
   CRYPTO_BALANCE_ASSETS,
   EMPTY_BALANCES,
@@ -44,6 +45,7 @@ interface ClientProfile {
   country: string;
   age: number | null;
   profileCompleted: boolean;
+  verificationStatus: "unverified" | "pending" | "verified";
 }
 
 interface MeResponse {
@@ -676,6 +678,39 @@ export default function AccountPage() {
             ) : null}
 
             <PortfolioChartCard balances={balances} fxToEur={fxToEur} />
+
+            <AccountSettingsPanel
+              client={{
+                email: client.email,
+                firstName: client.firstName,
+                middleName: client.middleName,
+                lastName: client.lastName,
+                phone: client.phone,
+                country: client.country,
+                age: client.age,
+                verificationStatus: client.verificationStatus ?? "unverified",
+              }}
+              onClientUpdated={(next) => {
+                setClient((prev) => {
+                  if (!prev) return prev;
+                  const firstName = next.firstName ?? prev.firstName;
+                  const middleName = next.middleName ?? prev.middleName;
+                  const lastName = next.lastName ?? prev.lastName;
+                  const fullName = [firstName, middleName, lastName]
+                    .map((p) => p.trim())
+                    .filter(Boolean)
+                    .join(" ");
+                  return {
+                    ...prev,
+                    ...next,
+                    firstName,
+                    middleName,
+                    lastName,
+                    fullName,
+                  };
+                });
+              }}
+            />
 
             <section className="rounded-2xl border border-border bg-white p-6 shadow-2xs">
               <div className="flex items-center gap-2.5">

@@ -116,7 +116,7 @@ export async function POST(req: NextRequest) {
   }>(
     `insert into clients (id, email, password_hash, profile_completed)
      values ($1, $2, $3, false)
-     returning id, email, first_name, middle_name, last_name, phone, country, age, profile_completed`,
+     returning id, email, first_name, middle_name, last_name, phone, country, age, profile_completed, verification_status`,
     [clientId, email, passwordHash],
   );
 

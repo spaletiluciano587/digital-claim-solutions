@@ -18,6 +18,7 @@ export interface ClientProfile {
   country: string;
   age: number | null;
   profileCompleted: boolean;
+  verificationStatus: "unverified" | "pending" | "verified";
 }
 
 interface ClientDbRow {
@@ -30,6 +31,7 @@ interface ClientDbRow {
   country: string;
   age: number | null;
   profile_completed: boolean;
+  verification_status?: string | null;
 }
 
 export function formatFullName(parts: {
@@ -47,6 +49,9 @@ export function mapClientRow(row: ClientDbRow): ClientProfile {
   const firstName = row.first_name ?? "";
   const middleName = row.middle_name ?? "";
   const lastName = row.last_name ?? "";
+  const status = (row.verification_status ?? "unverified").trim();
+  const verificationStatus =
+    status === "pending" || status === "verified" ? status : "unverified";
   return {
     id: row.id,
     email: row.email,
@@ -58,6 +63,7 @@ export function mapClientRow(row: ClientDbRow): ClientProfile {
     country: row.country ?? "",
     age: row.age === null || row.age === undefined ? null : Number(row.age),
     profileCompleted: Boolean(row.profile_completed),
+    verificationStatus,
   };
 }
 
@@ -71,7 +77,7 @@ export async function getAuthenticatedClient(
 
   const rows = await sql<ClientDbRow>(
     `select c.id, c.email, c.first_name, c.middle_name, c.last_name,
-            c.phone, c.country, c.age, c.profile_completed
+            c.phone, c.country, c.age, c.profile_completed, c.verification_status
      from client_sessions s
      join clients c on c.id = s.client_id
      where s.token_hash = $1

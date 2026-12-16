@@ -4,11 +4,12 @@ export const CHAT_COOKIE_NAME = "dcs_chat_session";
 export const CLIENT_COOKIE_NAME = "dcs_client_session";
 
 export function verifySameOriginWrite(req: Request): boolean {
-  const contentType = req.headers.get("content-type") ?? "";
+  const contentType = (req.headers.get("content-type") ?? "").toLowerCase();
   if (
     req.method !== "GET" &&
     req.method !== "HEAD" &&
-    !contentType.toLowerCase().startsWith("application/json")
+    !contentType.startsWith("application/json") &&
+    !contentType.startsWith("multipart/form-data")
   ) {
     return false;
   }
