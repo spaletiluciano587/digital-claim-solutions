@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -18,13 +19,14 @@ export function SiteHeader() {
     <header className="sticky top-0 z-30 border-b border-border/80 bg-background/92 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5">
         <Link href="/" className="flex items-center gap-3">
-          <span
-            className="relative grid h-9 w-9 place-items-center rounded-xl bg-[#0b1f3a] font-display text-base font-extrabold text-white shadow-sm"
-            aria-hidden="true"
-          >
-            D
-            <span className="absolute right-1.5 bottom-1.5 h-1.5 w-2.5 -rotate-45 border-b-[2.5px] border-l-[2.5px] border-[#f59a1a]" />
-          </span>
+          <Image
+            src="/logo-globe.jpg"
+            alt="Digital Claim Solutions"
+            width={40}
+            height={40}
+            priority
+            className="h-10 w-10 rounded-xl object-cover shadow-sm ring-1 ring-border/70"
+          />
           <span className="leading-tight">
             <strong className="block font-display text-[0.95rem] font-bold text-[#0b1f3a]">
               Digital Claim
