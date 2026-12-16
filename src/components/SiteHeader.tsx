@@ -6,9 +6,8 @@ import { usePathname } from "next/navigation";
 
 const navLinks = [
   { href: "/", label: "Home" },
-  { href: "/account", label: "Client account" },
-  { href: "/register", label: "Create account" },
   { href: "/login", label: "Sign in" },
+  { href: "/register", label: "Create account" },
 ];
 
 export function SiteHeader() {
