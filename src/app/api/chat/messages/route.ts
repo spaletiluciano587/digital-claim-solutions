@@ -183,13 +183,14 @@ export async function POST(req: NextRequest) {
   }
 
   const telegramConnected = isTelegramConfigured();
-  const telegramMessageId = telegramConnected
+  const telegramForward = telegramConnected
     ? await forwardVisitorMessageToTelegram({
         shortCode: session.short_code,
         sourcePage: session.source_page,
         body,
       })
-    : null;
+    : { messageId: null, error: null };
+  const telegramMessageId = telegramForward.messageId;
 
   const insertedMessages = await sql<MessageRow>(
     `insert into chat_messages (session_id, sender, sender_name, body, telegram_message_id)
@@ -204,6 +205,7 @@ export async function POST(req: NextRequest) {
     ok: true,
     telegramConnected,
     forwardedToTelegram: telegramMessageId !== null,
+    telegramError: telegramForward.error,
     session: {
       shortCode: session.short_code,
       sourcePage: session.source_page,

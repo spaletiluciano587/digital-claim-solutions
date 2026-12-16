@@ -24,10 +24,36 @@ interface TelegramUpdate {
   message?: TelegramMessage;
 }
 
+function stripWrappingQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function normalizeBotToken(raw: string): string {
+  const cleaned = stripWrappingQuotes(raw);
+  const match = cleaned.match(/(\d+:[A-Za-z0-9_-]+)/);
+  return match?.[1] ?? cleaned;
+}
+
+function normalizeSupportChatId(raw: string): string {
+  let cleaned = stripWrappingQuotes(raw);
+  cleaned = cleaned.replace(/^id\s*[:=]\s*/i, "").trim();
+  cleaned = cleaned.replace(/[,\s]/g, "");
+  return cleaned;
+}
+
 function getTelegramConfig(): { botToken: string; supportChatId: string } {
   return {
-    botToken: process.env.TELEGRAM_BOT_TOKEN?.trim() ?? "",
-    supportChatId: process.env.TELEGRAM_SUPPORT_CHAT_ID?.trim() ?? "",
+    botToken: normalizeBotToken(process.env.TELEGRAM_BOT_TOKEN ?? ""),
+    supportChatId: normalizeSupportChatId(
+      process.env.TELEGRAM_SUPPORT_CHAT_ID ?? "",
+    ),
   };
 }
 
@@ -36,13 +62,34 @@ export function isTelegramConfigured(): boolean {
   return botToken.length > 0 && supportChatId.length > 0;
 }
 
+export type TelegramForwardResult = {
+  messageId: number | null;
+  error: string | null;
+};
+
 export async function forwardVisitorMessageToTelegram(params: {
   shortCode: string;
   sourcePage: string;
   body: string;
-}): Promise<number | null> {
+}): Promise<TelegramForwardResult> {
   const { botToken, supportChatId } = getTelegramConfig();
-  if (!botToken || !supportChatId) return null;
+  if (!botToken || !supportChatId) {
+    return { messageId: null, error: "Telegram secrets are not configured." };
+  }
+  if (!/^\d+:[A-Za-z0-9_-]+$/.test(botToken)) {
+    return {
+      messageId: null,
+      error:
+        "TELEGRAM_BOT_TOKEN looks invalid. Copy the full token from BotFather → /mybots → API Token.",
+    };
+  }
+  if (!/^-?\d+$/.test(supportChatId)) {
+    return {
+      messageId: null,
+      error:
+        "TELEGRAM_SUPPORT_CHAT_ID must be digits only (your numeric Id from @userinfobot), with no @ or letters.",
+    };
+  }
 
   const pageLabel =
     params.sourcePage === "account" ? "Client Account" : "Main Page";
@@ -60,7 +107,7 @@ export async function forwardVisitorMessageToTelegram(params: {
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
     const res = await fetch(
-      `https://api.telegram.org/bot${encodeURIComponent(botToken)}/sendMessage`,
+      `https://api.telegram.org/bot${botToken}/sendMessage`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -71,19 +118,52 @@ export async function forwardVisitorMessageToTelegram(params: {
         signal: controller.signal,
       },
     );
-    if (!res.ok) {
-      return null;
-    }
-    const payload = (await res.json()) as {
+    const payload = (await res.json().catch(() => null)) as {
       ok?: boolean;
+      description?: string;
       result?: { message_id?: number };
-    };
-    if (payload.ok && typeof payload.result?.message_id === "number") {
-      return payload.result.message_id;
+    } | null;
+
+    if (
+      payload?.ok &&
+      typeof payload.result?.message_id === "number"
+    ) {
+      return { messageId: payload.result.message_id, error: null };
     }
-    return null;
+
+    const description = payload?.description?.trim() || "";
+    if (/chat not found/i.test(description)) {
+      return {
+        messageId: null,
+        error:
+          "Telegram chat not found. Re-check TELEGRAM_SUPPORT_CHAT_ID and open your bot chat, then press Start.",
+      };
+    }
+    if (/can't initiate conversation|bot was blocked|forbidden/i.test(description)) {
+      return {
+        messageId: null,
+        error:
+          "Telegram blocked delivery. Open your bot chat and press Start, then try again.",
+      };
+    }
+    if (/unauthorized/i.test(description)) {
+      return {
+        messageId: null,
+        error:
+          "TELEGRAM_BOT_TOKEN was rejected. Copy a fresh API Token from BotFather.",
+      };
+    }
+    return {
+      messageId: null,
+      error:
+        description ||
+        "Telegram delivery failed. Re-check both App Secrets and try again.",
+    };
   } catch {
-    return null;
+    return {
+      messageId: null,
+      error: "Could not reach Telegram. Please try again in a moment.",
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -114,7 +194,7 @@ export async function syncTelegramReplies(): Promise<void> {
       allowed_updates: JSON.stringify(["message"]),
     });
     const res = await fetch(
-      `https://api.telegram.org/bot${encodeURIComponent(botToken)}/getUpdates?${query.toString()}`,
+      `https://api.telegram.org/bot${botToken}/getUpdates?${query.toString()}`,
       { signal: controller.signal },
     );
     if (!res.ok) return;

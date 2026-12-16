@@ -115,6 +115,8 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
         session?: ChatSessionInfo;
         message?: ChatMessage;
         telegramConnected?: boolean;
+        forwardedToTelegram?: boolean;
+        telegramError?: string | null;
       };
       if (!res.ok) {
         setError(data.error || "Could not send message.");
@@ -126,6 +128,13 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
       }
       if (data.message) {
         setMessages((prev) => [...prev, data.message!]);
+      }
+      if (
+        data.telegramConnected &&
+        data.forwardedToTelegram === false &&
+        data.telegramError
+      ) {
+        setError(data.telegramError);
       }
       setDraft("");
     } catch {
