@@ -452,7 +452,7 @@ export default function AdminPage() {
                 <p className="mt-1 text-sm text-muted-foreground">
                   {clientsLoading
                     ? "Loading client registrations…"
-                    : `${filteredRegisteredClients.length} of ${registeredClients.length} shown`}
+                    : `${filteredRegisteredClients.length} of ${registeredClients.length} shown · includes incomplete sign-ups`}
                 </p>
               </div>
             </div>
@@ -476,7 +476,7 @@ export default function AdminPage() {
           {!clientsLoading && !clientsError && filteredRegisteredClients.length === 0 ? (
             <p className="mt-4 rounded-xl border border-dashed bg-background/50 p-5 text-sm text-muted-foreground">
               {registeredClients.length === 0
-                ? "No clients have registered yet."
+                ? "No clients have registered on this live database yet. Create-account sign-ups (even incomplete profiles) will appear here."
                 : "No registered accounts match this search."}
             </p>
           ) : null}
@@ -498,16 +498,16 @@ export default function AdminPage() {
                     <tr key={client.id} className="align-top">
                       <td className="border-b px-3 py-3">
                         <p className="font-medium text-[#0b1f3a]">
-                          {client.fullName || "Name not completed"}
+                          {client.fullName || "Half registration (no name yet)"}
                         </p>
                         <p className="mt-0.5 text-muted-foreground">
                           {client.email}
                         </p>
                       </td>
                       <td className="border-b px-3 py-3 text-muted-foreground">
-                        <p>{client.phone || "No phone"}</p>
+                        <p>{client.phone || "No phone yet"}</p>
                         <p className="mt-0.5">
-                          {client.country || "No country"}
+                          {client.country || "No country yet"}
                           {client.age !== null ? ` · Age ${client.age}` : ""}
                         </p>
                       </td>
@@ -520,8 +520,8 @@ export default function AdminPage() {
                           }
                         >
                           {client.profileCompleted
-                            ? "Profile complete"
-                            : "Profile incomplete"}
+                            ? "Full registration"
+                            : "Half registration"}
                         </span>
                       </td>
                       <td className="border-b px-3 py-3 text-muted-foreground">
