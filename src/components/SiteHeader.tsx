@@ -14,7 +14,7 @@ export function SiteHeader() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#b7cfe6]/70 bg-[#d7e6f5]/95 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-[#8fb0d2]/75 bg-[#b7cce3]/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5">
         <Link href="/" className="flex items-center gap-3">
           <Image
