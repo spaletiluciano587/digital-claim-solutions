@@ -99,6 +99,8 @@ export async function forwardVisitorMessageToTelegram(params: {
     `Source: ${pageLabel}`,
     "",
     params.body,
+    "",
+    "Reply to this message to answer the client live.",
   ].join("\n");
 
   const controller = new AbortController();
@@ -263,27 +265,7 @@ export async function syncTelegramReplies(): Promise<void> {
       }
     }
 
-    // Plain text with no reply/prefix: only when exactly one active visitor chat
-    // exists, so a support reply cannot land on a different client's session.
-    if (!sessionId) {
-      const recent = await sql<{ id: string }>(
-        `select cs.id
-         from chat_sessions cs
-         where exists (
-           select 1
-           from chat_messages cm
-           where cm.session_id = cs.id
-             and cm.sender = 'visitor'
-         )
-           and cs.updated_at > now() - interval '2 hours'
-         order by cs.updated_at desc
-         limit 2`,
-      );
-      if (recent.length === 1) {
-        sessionId = recent[0].id;
-      }
-    }
-
+    // Only deliver when clearly tied to a visitor session (Telegram reply or #CODE).
     if (!sessionId || !replyText) continue;
 
     const existing = await sql<{ id: string }>(
