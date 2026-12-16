@@ -125,53 +125,66 @@ export default function HomePage() {
           />
 
           <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 lg:grid-cols-[1.04fr_0.96fr] lg:gap-8 lg:py-24">
-            <div>
-              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#f59a1a]/45 bg-[#f59a1a]/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#f59a1a]">
-                Crypto fraud investigation
-              </p>
-              <h1 className="max-w-3xl font-display text-3xl font-semibold leading-[1.12] tracking-[-0.03em] sm:text-5xl lg:text-[3.3rem]">
-                <span className="block">Every transaction leaves a trail.</span>
-                <span className="mt-1 block whitespace-nowrap">
-                  We follow it.
-                </span>
-              </h1>
-              <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/80">
-                Digital Claim Solutions traces crypto transactions and
-                investigates client cases, working to get lost funds found,
-                frozen and ready for you to claim.
-              </p>
-              <div className="mt-9 flex flex-wrap gap-3">
-                <Link
-                  href="/register"
-                  className={buttonVariants({
-                    size: "lg",
-                    className:
-                      "h-11 rounded-xl bg-[#f59a1a] px-6 text-sm font-semibold text-[#1a1205] shadow-[0_10px_30px_-10px_rgba(245,154,26,0.7)] hover:bg-[#e58e12]",
-                  })}
-                >
-                  Create account
-                </Link>
-                <Link
-                  href="/login"
-                  className={buttonVariants({
-                    size: "lg",
-                    variant: "outline",
-                    className:
-                      "h-11 rounded-xl border-white/30 bg-white/5 px-5 text-sm font-semibold text-white hover:bg-white/12 hover:text-white",
-                  })}
-                >
-                  Client sign in
-                </Link>
-                <Button
-                  type="button"
-                  size="lg"
-                  variant="ghost"
-                  onClick={openLiveSupportChat}
-                  className="h-11 rounded-xl px-4 text-sm font-semibold text-white hover:bg-white/10 hover:text-white"
-                >
-                  <Headset className="mr-1.5 h-4 w-4 text-[#f59a1a]" />
-                  Ask live support
-                </Button>
+            <div className="relative">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-4 -inset-y-8 overflow-hidden sm:-inset-x-6 lg:-inset-y-12 lg:right-0"
+              >
+                <div
+                  className="absolute inset-0 bg-cover bg-[center_30%] bg-no-repeat opacity-55"
+                  style={{ backgroundImage: "url('/hero-documents.jpg')" }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#061121]/88 via-[#0b1f3a]/72 to-[#0b1f3a]/20" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#061121]/80 via-transparent to-[#061121]/45" />
+              </div>
+              <div className="relative z-10">
+                <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#f59a1a]/45 bg-[#f59a1a]/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#f59a1a]">
+                  Crypto fraud investigation
+                </p>
+                <h1 className="max-w-3xl font-display text-3xl font-semibold leading-[1.12] tracking-[-0.03em] sm:text-5xl lg:text-[3.3rem]">
+                  <span className="block">Every transaction leaves a trail.</span>
+                  <span className="mt-1 block whitespace-nowrap">
+                    We follow it.
+                  </span>
+                </h1>
+                <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/85">
+                  Digital Claim Solutions traces crypto transactions and
+                  investigates client cases, working to get lost funds found,
+                  frozen and ready for you to claim.
+                </p>
+                <div className="mt-9 flex flex-wrap gap-3">
+                  <Link
+                    href="/register"
+                    className={buttonVariants({
+                      size: "lg",
+                      className:
+                        "h-11 rounded-xl bg-[#f59a1a] px-6 text-sm font-semibold text-[#1a1205] shadow-[0_10px_30px_-10px_rgba(245,154,26,0.7)] hover:bg-[#e58e12]",
+                    })}
+                  >
+                    Create account
+                  </Link>
+                  <Link
+                    href="/login"
+                    className={buttonVariants({
+                      size: "lg",
+                      variant: "outline",
+                      className:
+                        "h-11 rounded-xl border-white/30 bg-white/5 px-5 text-sm font-semibold text-white hover:bg-white/12 hover:text-white",
+                    })}
+                  >
+                    Client sign in
+                  </Link>
+                  <Button
+                    type="button"
+                    size="lg"
+                    variant="ghost"
+                    onClick={openLiveSupportChat}
+                    className="h-11 rounded-xl px-4 text-sm font-semibold text-white hover:bg-white/10 hover:text-white"
+                  >
+                    <Headset className="mr-1.5 h-4 w-4 text-[#f59a1a]" />
+                    Ask live support
+                  </Button>
+                </div>
               </div>
             </div>
 
