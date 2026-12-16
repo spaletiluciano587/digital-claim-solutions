@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   LockKeyhole,
   MessageSquareReply,
@@ -18,6 +18,7 @@ import {
   formatCryptoAmount,
   formatFiat,
   type AccountBalances,
+  type FiatField,
 } from "@/lib/account-balances";
 
 interface RegisteredClient {
@@ -32,6 +33,13 @@ interface RegisteredClient {
   balances: AccountBalances;
   hasBalances: boolean;
 }
+
+type DisplayCurrency = (typeof FIAT_CURRENCIES)[number]["code"];
+
+type LivePrices = Record<
+  string,
+  Partial<Record<"eur" | "usd" | "cad" | "gbp", number>>
+>;
 
 function formatRegisteredDate(value: string): string {
   const date = new Date(value);
@@ -48,10 +56,6 @@ function formatRegisteredDate(value: string): string {
 
 function balancesToDraft(balances: AccountBalances) {
   return {
-    amountEur: balances.amountEur ? String(balances.amountEur) : "",
-    amountUsd: balances.amountUsd ? String(balances.amountUsd) : "",
-    amountCad: balances.amountCad ? String(balances.amountCad) : "",
-    amountGbp: balances.amountGbp ? String(balances.amountGbp) : "",
     amountBtc: balances.amountBtc ? String(balances.amountBtc) : "",
     amountEth: balances.amountEth ? String(balances.amountEth) : "",
     amountUsdt: balances.amountUsdt ? String(balances.amountUsdt) : "",
@@ -62,6 +66,18 @@ function balancesToDraft(balances: AccountBalances) {
 }
 
 type DraftBalances = ReturnType<typeof balancesToDraft>;
+
+function detectDisplayCurrency(balances: AccountBalances): DisplayCurrency {
+  for (const fiat of FIAT_CURRENCIES) {
+    if (balances[fiat.field] > 0) return fiat.code;
+  }
+  return "EUR";
+}
+
+function parseDraftAmount(value: string): number {
+  const n = Number(value.trim());
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
 
 function balanceSummary(balances: AccountBalances): string {
   const parts: string[] = [];
@@ -74,6 +90,10 @@ function balanceSummary(balances: AccountBalances): string {
     if (value > 0) parts.push(`${formatCryptoAmount(value)} ${asset.symbol}`);
   }
   return parts.length ? parts.join(" · ") : "No amounts set";
+}
+
+function fiatFieldForCode(code: DisplayCurrency): FiatField {
+  return FIAT_CURRENCIES.find((f) => f.code === code)!.field;
 }
 
 export default function AdminPage() {
@@ -95,6 +115,11 @@ export default function AdminPage() {
   const [draft, setDraft] = useState<DraftBalances>(
     balancesToDraft(EMPTY_BALANCES),
   );
+  const [displayCurrency, setDisplayCurrency] =
+    useState<DisplayCurrency>("EUR");
+  const [livePrices, setLivePrices] = useState<LivePrices>({});
+  const [pricesError, setPricesError] = useState("");
+  const [pricesLoading, setPricesLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveNotice, setSaveNotice] = useState("");
   const [saveError, setSaveError] = useState("");
@@ -119,6 +144,9 @@ export default function AdminPage() {
         const selected = clients.find((c) => c.id === selectedId);
         if (selected) {
           setDraft(balancesToDraft(selected.balances ?? EMPTY_BALANCES));
+          setDisplayCurrency(
+            detectDisplayCurrency(selected.balances ?? EMPTY_BALANCES),
+          );
         }
       }
     } catch {
@@ -166,6 +194,76 @@ export default function AdminPage() {
     void loadRegisteredClients();
   }, [authenticated]);
 
+  useEffect(() => {
+    if (!authenticated) return;
+    let cancelled = false;
+
+    async function loadPrices() {
+      setPricesLoading(true);
+      setPricesError("");
+      try {
+        const ids = CRYPTO_BALANCE_ASSETS.map((a) => a.id).join(",");
+        const res = await fetch(
+          `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=eur,usd,cad,gbp`,
+          { cache: "no-store" },
+        );
+        if (!res.ok) throw new Error(String(res.status));
+        const body = (await res.json()) as LivePrices;
+        if (!cancelled) setLivePrices(body);
+      } catch {
+        if (!cancelled) {
+          setPricesError(
+            "Could not load live crypto prices. Try again in a moment.",
+          );
+        }
+      } finally {
+        if (!cancelled) setPricesLoading(false);
+      }
+    }
+
+    void loadPrices();
+    const timer = window.setInterval(() => void loadPrices(), 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [authenticated]);
+
+  const cryptoAmounts = useMemo(
+    () => ({
+      bitcoin: parseDraftAmount(draft.amountBtc),
+      ethereum: parseDraftAmount(draft.amountEth),
+      tether: parseDraftAmount(draft.amountUsdt),
+      solana: parseDraftAmount(draft.amountSol),
+    }),
+    [draft.amountBtc, draft.amountEth, draft.amountUsdt, draft.amountSol],
+  );
+
+  const liveBreakdown = useMemo(() => {
+    const currencyKey = displayCurrency.toLowerCase() as
+      | "eur"
+      | "usd"
+      | "cad"
+      | "gbp";
+
+    return CRYPTO_BALANCE_ASSETS.map((asset) => {
+      const amount = cryptoAmounts[asset.id as keyof typeof cryptoAmounts] ?? 0;
+      const unitPrice = livePrices[asset.id]?.[currencyKey] ?? 0;
+      const value = amount > 0 && unitPrice > 0 ? amount * unitPrice : 0;
+      return {
+        ...asset,
+        amount,
+        unitPrice,
+        value,
+      };
+    });
+  }, [cryptoAmounts, displayCurrency, livePrices]);
+
+  const liveTotal = useMemo(
+    () => liveBreakdown.reduce((sum, row) => sum + row.value, 0),
+    [liveBreakdown],
+  );
+
   async function handleUnlock(e: React.FormEvent) {
     e.preventDefault();
     setUnlocking(true);
@@ -211,6 +309,9 @@ export default function AdminPage() {
   function handleSelectClient(client: RegisteredClient) {
     setSelectedId(client.id);
     setDraft(balancesToDraft(client.balances ?? EMPTY_BALANCES));
+    setDisplayCurrency(
+      detectDisplayCurrency(client.balances ?? EMPTY_BALANCES),
+    );
     setSaveNotice("");
     setSaveError("");
   }
@@ -218,18 +319,34 @@ export default function AdminPage() {
   async function handleSaveBalances(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedId) return;
+
+    const hasCrypto = liveBreakdown.some((row) => row.amount > 0);
+    if (hasCrypto && liveTotal <= 0) {
+      setSaveError(
+        "Live prices are not ready yet. Wait a second and try Save again.",
+      );
+      return;
+    }
+
     setSaving(true);
     setSaveNotice("");
     setSaveError("");
+
+    const fiatPayload = {
+      amountEur: 0,
+      amountUsd: 0,
+      amountCad: 0,
+      amountGbp: 0,
+    };
+    const selectedField = fiatFieldForCode(displayCurrency);
+    fiatPayload[selectedField] = Number(liveTotal.toFixed(2));
+
     try {
       const res = await fetch(`/api/admin/clients/${selectedId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          amountEur: draft.amountEur,
-          amountUsd: draft.amountUsd,
-          amountCad: draft.amountCad,
-          amountGbp: draft.amountGbp,
+          ...fiatPayload,
           amountBtc: draft.amountBtc,
           amountEth: draft.amountEth,
           amountUsdt: draft.amountUsdt,
@@ -248,8 +365,11 @@ export default function AdminPage() {
       }
       if (data.balances) {
         setDraft(balancesToDraft(data.balances));
+        setDisplayCurrency(detectDisplayCurrency(data.balances));
       }
-      setSaveNotice("Balances saved. The client account and charts will update.");
+      setSaveNotice(
+        `Saved. Client will see crypto balances and only ${displayCurrency} fiat (${formatFiat(displayCurrency, liveTotal)}).`,
+      );
       await loadRegisteredClients();
     } catch {
       setSaveError("Network error while saving balances.");
@@ -360,8 +480,9 @@ export default function AdminPage() {
             </Button>
           </div>
           <p className="mt-3 rounded-xl border border-[#f59a1a]/35 bg-[#f59a1a]/10 px-4 py-2.5 text-sm text-[#7a4a00]">
-            Choose a registered client, then set fiat and crypto amounts. Their
-            account page and charts will show those values.
+            Enter crypto amounts, choose EUR/USD/CAD/GBP, and save. Live market
+            prices convert crypto to the selected fiat automatically. The client
+            only sees that one fiat currency plus their crypto.
           </p>
         </div>
 
@@ -392,7 +513,7 @@ export default function AdminPage() {
           className="mb-5 h-11 max-w-md bg-white"
         />
 
-        <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
           <section className="rounded-2xl border border-border bg-white p-6 shadow-2xs">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-start gap-3">
@@ -500,6 +621,7 @@ export default function AdminPage() {
                     else {
                       setSelectedId(null);
                       setDraft(balancesToDraft(EMPTY_BALANCES));
+                      setDisplayCurrency("EUR");
                     }
                   }}
                   className="h-11 rounded-lg border border-input bg-white px-3 text-sm"
@@ -514,16 +636,12 @@ export default function AdminPage() {
                   ))}
                 </select>
               </label>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Or click a client card on the left. Then enter amounts below and
-                press Save.
-              </p>
             </div>
 
             {!selectedClient ? (
               <div className="rounded-xl border border-dashed bg-background/50 p-6 text-sm text-muted-foreground">
-                Choose a client above to enter EUR, USD, CAD, GBP and crypto
-                amounts manually.
+                Choose a client, enter crypto amounts, pick a fiat currency, then
+                save the live converted value.
               </div>
             ) : (
               <form onSubmit={handleSaveBalances} className="space-y-5">
@@ -541,35 +659,7 @@ export default function AdminPage() {
 
                 <div>
                   <h3 className="font-display text-base font-semibold text-[#0b1f3a]">
-                    Fiat balances
-                  </h3>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                    {FIAT_CURRENCIES.map((fiat) => (
-                      <label
-                        key={fiat.code}
-                        className="grid gap-1.5 text-sm font-medium"
-                      >
-                        {fiat.label} ({fiat.code})
-                        <Input
-                          inputMode="decimal"
-                          value={draft[fiat.field]}
-                          onChange={(e) =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              [fiat.field]: e.target.value,
-                            }))
-                          }
-                          placeholder="0.00"
-                          className="h-10"
-                        />
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="font-display text-base font-semibold text-[#0b1f3a]">
-                    Crypto balances
+                    Crypto amounts
                   </h3>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     {CRYPTO_BALANCE_ASSETS.map((asset) => (
@@ -591,6 +681,80 @@ export default function AdminPage() {
                           className="h-10"
                         />
                       </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="font-display text-base font-semibold text-[#0b1f3a]">
+                    Show fiat value as
+                  </h3>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {FIAT_CURRENCIES.map((fiat) => (
+                      <Button
+                        key={fiat.code}
+                        type="button"
+                        size="sm"
+                        variant={
+                          displayCurrency === fiat.code ? "default" : "outline"
+                        }
+                        onClick={() => setDisplayCurrency(fiat.code)}
+                        className={
+                          displayCurrency === fiat.code
+                            ? "bg-[#0b1f3a] text-white hover:bg-[#13325c]"
+                            : ""
+                        }
+                      >
+                        {fiat.code}
+                      </Button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Only the selected currency will be visible on the client
+                    account.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-border bg-background/50 p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                        Live market conversion
+                      </p>
+                      <p className="mt-1 font-display text-2xl font-bold text-[#0b1f3a]">
+                        {formatFiat(displayCurrency, liveTotal)}
+                      </p>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {pricesLoading
+                        ? "Updating prices…"
+                        : "Prices refresh about every minute"}
+                    </p>
+                  </div>
+
+                  {pricesError ? (
+                    <p className="mt-3 text-sm text-red-700">{pricesError}</p>
+                  ) : null}
+
+                  <div className="mt-3 space-y-2">
+                    {liveBreakdown.map((row) => (
+                      <div
+                        key={row.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2 text-sm"
+                      >
+                        <span className="font-medium text-[#0b1f3a]">
+                          {row.amount > 0
+                            ? `${formatCryptoAmount(row.amount)} ${row.symbol}`
+                            : `0 ${row.symbol}`}
+                        </span>
+                        <span className="text-muted-foreground">
+                          {row.amount > 0
+                            ? row.unitPrice > 0
+                              ? `${formatFiat(displayCurrency, row.value)} @ ${formatFiat(displayCurrency, row.unitPrice)}`
+                              : "Waiting for live price"
+                            : formatFiat(displayCurrency, 0)}
+                        </span>
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -638,11 +802,13 @@ export default function AdminPage() {
 
                 <Button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || pricesLoading}
                   className="h-11 w-full rounded-xl bg-[#0b1f3a] text-sm font-semibold text-white hover:bg-[#13325c]"
                 >
                   <Save className="mr-1.5 h-4 w-4" />
-                  {saving ? "Saving…" : "Save balances for client"}
+                  {saving
+                    ? "Saving…"
+                    : `Save ${formatFiat(displayCurrency, liveTotal)} + crypto`}
                 </Button>
               </form>
             )}

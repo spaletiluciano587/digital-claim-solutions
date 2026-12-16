@@ -422,7 +422,13 @@ export default function AccountPage() {
     }
   }
 
-  const eurAvailable = balances.amountEur;
+  const visibleFiat = FIAT_CURRENCIES.filter(
+    (fiat) => balances[fiat.field] > 0,
+  );
+  const visibleCrypto = CRYPTO_BALANCE_ASSETS.filter(
+    (asset) => balances[asset.field] > 0,
+  );
+  const primaryFiat = visibleFiat[0] ?? null;
 
   return (
     <>
@@ -515,10 +521,14 @@ export default function AccountPage() {
               <div className="flex flex-wrap items-start justify-between gap-5">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/65">
-                    Available EUR balance
+                    {primaryFiat
+                      ? `Available ${primaryFiat.code} balance`
+                      : "Available balance"}
                   </p>
                   <p className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                    {formatEur(eurAvailable)}
+                    {primaryFiat
+                      ? formatFiat(primaryFiat.code, balances[primaryFiat.field])
+                      : formatEur(0)}
                   </p>
                   <p className="mt-2 text-sm text-white/75">
                     {hasAnyBalance(balances)
@@ -533,66 +543,74 @@ export default function AccountPage() {
                   <p className="mt-1 font-mono text-sm tracking-wide text-white">
                     {maskAccountId(client.id)}
                   </p>
-                  <p className="mt-2 text-xs text-white/65">Primary currency: EUR</p>
+                  <p className="mt-2 text-xs text-white/65">
+                    {primaryFiat
+                      ? `Primary currency: ${primaryFiat.code}`
+                      : "No fiat assigned yet"}
+                  </p>
                 </div>
               </div>
             </section>
 
-            <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {FIAT_CURRENCIES.map((fiat) => (
-                <article
-                  key={fiat.code}
-                  className="rounded-2xl border border-border bg-white p-5 shadow-2xs"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#0b1f3a] text-[#f59a1a]">
-                      <Euro className="h-4 w-4" aria-hidden="true" />
+            {visibleFiat.length > 0 ? (
+              <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {visibleFiat.map((fiat) => (
+                  <article
+                    key={fiat.code}
+                    className="rounded-2xl border border-border bg-white p-5 shadow-2xs"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#0b1f3a] text-[#f59a1a]">
+                        <Euro className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                          Fiat
+                        </p>
+                        <h2 className="font-display text-base font-semibold text-[#0b1f3a]">
+                          {fiat.label}
+                        </h2>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                        Fiat
-                      </p>
-                      <h2 className="font-display text-base font-semibold text-[#0b1f3a]">
-                        {fiat.label}
-                      </h2>
-                    </div>
-                  </div>
-                  <p className="mt-4 font-display text-2xl font-bold text-[#0b1f3a]">
-                    {formatFiat(fiat.code, balances[fiat.field])}
-                  </p>
-                </article>
-              ))}
-            </section>
+                    <p className="mt-4 font-display text-2xl font-bold text-[#0b1f3a]">
+                      {formatFiat(fiat.code, balances[fiat.field])}
+                    </p>
+                  </article>
+                ))}
+              </section>
+            ) : null}
 
-            <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {CRYPTO_BALANCE_ASSETS.map((asset) => (
-                <article
-                  key={asset.id}
-                  className="rounded-2xl border border-border bg-white p-5 shadow-2xs"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#0b1f3a]/08 text-[#0b1f3a]">
-                      {asset.symbol === "BTC" ? (
-                        <Bitcoin className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <Wallet className="h-4 w-4" aria-hidden="true" />
-                      )}
+            {visibleCrypto.length > 0 ? (
+              <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {visibleCrypto.map((asset) => (
+                  <article
+                    key={asset.id}
+                    className="rounded-2xl border border-border bg-white p-5 shadow-2xs"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#0b1f3a]/08 text-[#0b1f3a]">
+                        {asset.symbol === "BTC" ? (
+                          <Bitcoin className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <Wallet className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                          Crypto
+                        </p>
+                        <h2 className="font-display text-base font-semibold text-[#0b1f3a]">
+                          {asset.label}
+                        </h2>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                        Crypto
-                      </p>
-                      <h2 className="font-display text-base font-semibold text-[#0b1f3a]">
-                        {asset.label}
-                      </h2>
-                    </div>
-                  </div>
-                  <p className="mt-4 font-display text-2xl font-bold text-[#0b1f3a]">
-                    {formatCryptoAmount(balances[asset.field])} {asset.symbol}
-                  </p>
-                </article>
-              ))}
-            </section>
+                    <p className="mt-4 font-display text-2xl font-bold text-[#0b1f3a]">
+                      {formatCryptoAmount(balances[asset.field])} {asset.symbol}
+                    </p>
+                  </article>
+                ))}
+              </section>
+            ) : null}
 
             <PortfolioChartCard balances={balances} fxToEur={fxToEur} />
 
