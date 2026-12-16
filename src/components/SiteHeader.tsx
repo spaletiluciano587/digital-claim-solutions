@@ -19,12 +19,12 @@ export function SiteHeader() {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5">
         <Link href="/" className="flex items-center gap-3">
           <Image
-            src="/logo-globe.png"
+            src="/logo-dcs.png"
             alt="Digital Claim Solutions"
-            width={56}
-            height={56}
+            width={48}
+            height={48}
             priority
-            className="h-14 w-14 shrink-0 object-contain"
+            className="h-12 w-12 shrink-0 object-contain"
           />
           <span className="leading-tight">
             <strong className="block font-display text-[0.95rem] font-bold text-[#0b1f3a]">
