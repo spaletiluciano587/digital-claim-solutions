@@ -116,10 +116,11 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
       }
       if (
         data.telegramConnected &&
-        data.forwardedToTelegram === false &&
-        data.telegramError
+        data.forwardedToTelegram === false
       ) {
-        setError(data.telegramError);
+        setError(
+          "Your message was saved, but live delivery failed. Please try again in a moment.",
+        );
       }
       setDraft("");
     } catch {
@@ -160,7 +161,7 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
                   ) : null}
                 </div>
                 <p className="text-xs text-white/75">
-                  Real support specialist · Replies live via Telegram
+                  Real support specialist · Replies live
                 </p>
               </div>
             </div>
@@ -182,7 +183,7 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
                 </p>
                 <p className="mt-1 text-xs leading-relaxed">
                   Write your question below. A live human member of our support
-                  team receives it on Telegram and replies right here.
+                  team will receive it and reply right here.
                 </p>
               </div>
             ) : (

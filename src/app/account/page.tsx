@@ -473,7 +473,7 @@ export default function AccountPage() {
                   </h2>
                   <p className="mt-0.5 text-sm text-white/80">
                     Chat directly with a live human support member — replies
-                    come straight from our team on Telegram.
+                    come straight from our team.
                   </p>
                 </div>
               </div>
