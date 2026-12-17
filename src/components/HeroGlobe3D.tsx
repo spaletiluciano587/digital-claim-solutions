@@ -72,7 +72,6 @@ const FEATURED_LABEL_NAMES = new Set([
   "Sweden",
   "Norway",
   "Turkey",
-  "Georgia",
   "Egypt",
   "Nigeria",
   "South Africa",
@@ -100,7 +99,7 @@ const QUICK_COUNTRIES = [
   "United Kingdom",
   "Germany",
   "United Arab Emirates",
-  "Georgia",
+  "Canada",
   "Brazil",
   "Australia",
 ];
