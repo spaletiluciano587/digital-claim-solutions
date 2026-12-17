@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   BadgeCheck,
+  Download,
   FileText,
   LockKeyhole,
   MessageSquareReply,
@@ -122,6 +123,8 @@ export default function AdminPage() {
   >([]);
   const [clientsLoading, setClientsLoading] = useState(false);
   const [clientsError, setClientsError] = useState("");
+  const [exportingClients, setExportingClients] = useState(false);
+  const [exportError, setExportError] = useState("");
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<DraftBalances>(
@@ -176,6 +179,43 @@ export default function AdminPage() {
       setClientsError("Network error while loading registered accounts.");
     } finally {
       setClientsLoading(false);
+    }
+  }
+
+  async function handleDownloadClientsExcel() {
+    setExportingClients(true);
+    setExportError("");
+    try {
+      const res = await fetch("/api/admin/clients/export", {
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        setExportError(data.error || "Could not download client Excel file.");
+        return;
+      }
+
+      const blob = await res.blob();
+      const disposition = res.headers.get("Content-Disposition") ?? "";
+      const match = /filename="([^"]+)"/i.exec(disposition);
+      const filename =
+        match?.[1] ??
+        `registered-clients-${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setExportError("Network error while downloading Excel file.");
+    } finally {
+      setExportingClients(false);
     }
   }
 
@@ -626,20 +666,37 @@ export default function AdminPage() {
                   </p>
                 </div>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => void loadRegisteredClients()}
-                disabled={clientsLoading}
-                className="h-9 rounded-lg bg-white px-3.5"
-              >
-                {clientsLoading ? "Refreshing…" : "Refresh"}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void handleDownloadClientsExcel()}
+                  disabled={exportingClients || clientsLoading}
+                  className="h-9 rounded-lg bg-white px-3.5"
+                >
+                  <Download className="mr-1.5 h-3.5 w-3.5" />
+                  {exportingClients ? "Preparing…" : "Download Excel"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void loadRegisteredClients()}
+                  disabled={clientsLoading}
+                  className="h-9 rounded-lg bg-white px-3.5"
+                >
+                  {clientsLoading ? "Refreshing…" : "Refresh"}
+                </Button>
+              </div>
             </div>
 
             {clientsError ? (
               <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
                 {clientsError}
+              </p>
+            ) : null}
+            {exportError ? (
+              <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+                {exportError}
               </p>
             ) : null}
 
