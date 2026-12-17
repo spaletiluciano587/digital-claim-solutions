@@ -7,6 +7,7 @@ import { Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SiteHeader } from "@/components/SiteHeader";
+import { nextClientPath } from "@/lib/case-details";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -27,13 +28,23 @@ export default function LoginPage() {
       });
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
-        client?: { profileCompleted?: boolean };
+        client?: {
+          profileCompleted?: boolean;
+          signupIntent?: "account" | "case";
+          caseDetailsCompleted?: boolean;
+        };
       };
       if (!res.ok) {
         setError(data.error || "Invalid email or password.");
         return;
       }
-      router.push(data.client?.profileCompleted ? "/account" : "/onboarding");
+      router.push(
+        nextClientPath({
+          profileCompleted: Boolean(data.client?.profileCompleted),
+          signupIntent: data.client?.signupIntent === "case" ? "case" : "account",
+          caseDetailsCompleted: Boolean(data.client?.caseDetailsCompleted),
+        }),
+      );
       router.refresh();
     } catch {
       setError("Network error while signing in. Please try again.");

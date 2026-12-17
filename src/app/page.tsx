@@ -364,7 +364,7 @@ export default function HomePage() {
                       : "This is a strong file. Open the case and our team can start from what you already collected."}
                 </p>
                 <Link
-                  href="/register"
+                  href="/register?flow=case"
                   className={buttonVariants({
                     size: "lg",
                     className:

@@ -1,4 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  mapCaseDetailsRow,
+  normalizeSignupIntent,
+  type CaseDetails,
+  type SignupIntent,
+} from "@/lib/case-details";
 import { sql } from "@/lib/db";
 import {
   CLIENT_COOKIE_NAME,
@@ -19,6 +25,9 @@ export interface ClientProfile {
   age: number | null;
   profileCompleted: boolean;
   verificationStatus: "unverified" | "pending" | "verified";
+  signupIntent: SignupIntent;
+  caseDetailsCompleted: boolean;
+  caseDetails: CaseDetails;
 }
 
 interface ClientDbRow {
@@ -32,6 +41,14 @@ interface ClientDbRow {
   age: number | null;
   profile_completed: boolean;
   verification_status?: string | null;
+  signup_intent?: string | null;
+  case_details_completed?: boolean | null;
+  case_amount_lost?: string | null;
+  case_approximate_dates?: string | null;
+  case_company_names?: string | null;
+  case_person_names?: string | null;
+  case_bank_names?: string | null;
+  case_crypto_exchanges?: string | null;
 }
 
 export function formatFullName(parts: {
@@ -52,6 +69,7 @@ export function mapClientRow(row: ClientDbRow): ClientProfile {
   const status = (row.verification_status ?? "unverified").trim();
   const verificationStatus =
     status === "pending" || status === "verified" ? status : "unverified";
+  const signupIntent = normalizeSignupIntent(row.signup_intent);
   return {
     id: row.id,
     email: row.email,
@@ -64,6 +82,12 @@ export function mapClientRow(row: ClientDbRow): ClientProfile {
     age: row.age === null || row.age === undefined ? null : Number(row.age),
     profileCompleted: Boolean(row.profile_completed),
     verificationStatus,
+    signupIntent,
+    caseDetailsCompleted:
+      signupIntent === "case"
+        ? Boolean(row.case_details_completed)
+        : true,
+    caseDetails: mapCaseDetailsRow(row),
   };
 }
 
@@ -77,7 +101,10 @@ export async function getAuthenticatedClient(
 
   const rows = await sql<ClientDbRow>(
     `select c.id, c.email, c.first_name, c.middle_name, c.last_name,
-            c.phone, c.country, c.age, c.profile_completed, c.verification_status
+            c.phone, c.country, c.age, c.profile_completed, c.verification_status,
+            c.signup_intent, c.case_details_completed,
+            c.case_amount_lost, c.case_approximate_dates, c.case_company_names,
+            c.case_person_names, c.case_bank_names, c.case_crypto_exchanges
      from client_sessions s
      join clients c on c.id = s.client_id
      where s.token_hash = $1

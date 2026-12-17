@@ -9,6 +9,10 @@ import {
   isAdminAuthenticated,
   isStaffAuthenticated,
 } from "@/lib/admin-auth";
+import {
+  mapCaseDetailsRow,
+  normalizeSignupIntent,
+} from "@/lib/case-details";
 import { sql } from "@/lib/db";
 
 interface ClientExportRow extends AccountDetailsRow {
@@ -23,6 +27,14 @@ interface ClientExportRow extends AccountDetailsRow {
   profile_completed: boolean;
   verification_status?: string | null;
   created_at: string | Date;
+  signup_intent?: string | null;
+  case_details_completed?: boolean | null;
+  case_amount_lost?: string | null;
+  case_approximate_dates?: string | null;
+  case_company_names?: string | null;
+  case_person_names?: string | null;
+  case_bank_names?: string | null;
+  case_crypto_exchanges?: string | null;
 }
 
 function formatFullName(parts: {
@@ -74,6 +86,9 @@ export async function GET(req: NextRequest) {
   const rows = await sql<ClientExportRow>(
     `select c.id, c.email, c.first_name, c.middle_name, c.last_name,
             c.phone, c.country, c.age, c.profile_completed, c.verification_status, c.created_at,
+            c.signup_intent, c.case_details_completed,
+            c.case_amount_lost, c.case_approximate_dates, c.case_company_names,
+            c.case_person_names, c.case_bank_names, c.case_crypto_exchanges,
             d.amount_eur, d.amount_usd, d.amount_cad, d.amount_gbp,
             d.amount_btc, d.amount_eth, d.amount_usdt, d.amount_sol,
             d.asset_id, d.asset_symbol, d.amount, d.wallet_address, d.client_note
@@ -101,6 +116,14 @@ export async function GET(req: NextRequest) {
     { header: "Age", key: "age", width: 8 },
     { header: "Profile completed", key: "profileCompleted", width: 18 },
     { header: "Verification status", key: "verificationStatus", width: 18 },
+    { header: "Signup intent", key: "signupIntent", width: 14 },
+    { header: "Case details completed", key: "caseDetailsCompleted", width: 20 },
+    { header: "Amount lost", key: "amountLost", width: 18 },
+    { header: "Approximate dates", key: "approximateDates", width: 20 },
+    { header: "Company names", key: "companyNames", width: 28 },
+    { header: "Person names", key: "personNames", width: 28 },
+    { header: "Bank names", key: "bankNames", width: 28 },
+    { header: "Crypto exchanges", key: "cryptoExchanges", width: 28 },
     { header: "Registered at", key: "registeredAt", width: 22 },
     { header: "EUR", key: "amountEur", width: 12 },
     { header: "USD", key: "amountUsd", width: 12 },
@@ -130,6 +153,8 @@ export async function GET(req: NextRequest) {
     const middleName = row.middle_name ?? "";
     const lastName = row.last_name ?? "";
     const balances = mapDetailsRow(row);
+    const caseDetails = mapCaseDetailsRow(row);
+    const signupIntent = normalizeSignupIntent(row.signup_intent);
 
     sheet.addRow({
       fullName: formatFullName({ firstName, middleName, lastName }),
@@ -142,6 +167,14 @@ export async function GET(req: NextRequest) {
       age: row.age === null || row.age === undefined ? "" : Number(row.age),
       profileCompleted: row.profile_completed ? "Yes" : "No",
       verificationStatus: verificationLabel(row.verification_status),
+      signupIntent: signupIntent === "case" ? "Open case" : "Create account",
+      caseDetailsCompleted: row.case_details_completed ? "Yes" : "No",
+      amountLost: caseDetails.amountLost,
+      approximateDates: caseDetails.approximateDates,
+      companyNames: caseDetails.companyNames,
+      personNames: caseDetails.personNames,
+      bankNames: caseDetails.bankNames,
+      cryptoExchanges: caseDetails.cryptoExchanges,
       registeredAt: formatRegisteredAt(row.created_at),
       amountEur: balances.amountEur || "",
       amountUsd: balances.amountUsd || "",

@@ -34,6 +34,16 @@ interface RegisteredClient {
   profileCompleted: boolean;
   verificationStatus?: "unverified" | "pending" | "verified";
   createdAt: string;
+  signupIntent?: "account" | "case";
+  caseDetailsCompleted?: boolean;
+  caseDetails?: {
+    amountLost: string;
+    approximateDates: string;
+    companyNames: string;
+    personNames: string;
+    bankNames: string;
+    cryptoExchanges: string;
+  };
   balances: AccountBalances;
   hasBalances: boolean;
 }
@@ -752,6 +762,9 @@ export default function AdminPage() {
                         </p>
                         <p className="mt-0.5 text-sm text-muted-foreground">
                           {client.email}
+                          {client.signupIntent === "case"
+                            ? " · Open case"
+                            : ""}
                         </p>
                       </div>
                       <span
@@ -960,6 +973,65 @@ export default function AdminPage() {
                     placeholder="Case update visible on the client account"
                   />
                 </label>
+
+                {selectedClient.signupIntent === "case" ||
+                selectedClient.caseDetailsCompleted ? (
+                  <div className="rounded-xl border border-border bg-background/50 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      Submitted case details
+                    </p>
+                    <dl className="mt-3 grid gap-3 text-sm">
+                      <div>
+                        <dt className="text-xs text-muted-foreground">
+                          Amount lost
+                        </dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap font-medium text-[#0b1f3a]">
+                          {selectedClient.caseDetails?.amountLost || "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">
+                          Approximate dates
+                        </dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap font-medium text-[#0b1f3a]">
+                          {selectedClient.caseDetails?.approximateDates || "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">
+                          Company names
+                        </dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap font-medium text-[#0b1f3a]">
+                          {selectedClient.caseDetails?.companyNames || "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">
+                          Person names
+                        </dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap font-medium text-[#0b1f3a]">
+                          {selectedClient.caseDetails?.personNames || "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">
+                          Bank names
+                        </dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap font-medium text-[#0b1f3a]">
+                          {selectedClient.caseDetails?.bankNames || "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">
+                          Crypto exchanges
+                        </dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap font-medium text-[#0b1f3a]">
+                          {selectedClient.caseDetails?.cryptoExchanges || "—"}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                ) : null}
 
                 {saveError ? (
                   <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">

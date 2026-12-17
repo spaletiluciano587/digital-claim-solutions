@@ -104,7 +104,10 @@ export async function POST(req: NextRequest) {
          profile_completed = true,
          updated_at = now()
      where id = $1
-     returning id, email, first_name, middle_name, last_name, phone, country, age, profile_completed, verification_status`,
+     returning id, email, first_name, middle_name, last_name, phone, country, age,
+               profile_completed, verification_status, signup_intent, case_details_completed,
+               case_amount_lost, case_approximate_dates, case_company_names,
+               case_person_names, case_bank_names, case_crypto_exchanges`,
     [client.id, firstName, middleName, lastName, phone, country, parsedAge],
   );
 

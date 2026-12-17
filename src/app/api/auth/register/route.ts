@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { normalizeSignupIntent } from "@/lib/case-details";
 import { sql } from "@/lib/db";
 import { createClientSessionCookie, mapClientRow } from "@/lib/client-auth";
 import {
@@ -22,6 +23,7 @@ export async function POST(req: NextRequest) {
   const payload = (await req.json().catch(() => null)) as {
     email?: unknown;
     password?: unknown;
+    intent?: unknown;
   } | null;
 
   if (
@@ -102,6 +104,8 @@ export async function POST(req: NextRequest) {
 
   const clientId = generateSessionId();
   const passwordHash = hashPassword(password);
+  const signupIntent = normalizeSignupIntent(payload.intent);
+  const caseDetailsCompleted = signupIntent !== "case";
 
   const inserted = await sql<{
     id: string;
@@ -113,11 +117,19 @@ export async function POST(req: NextRequest) {
     country: string;
     age: number | null;
     profile_completed: boolean;
+    signup_intent: string;
+    case_details_completed: boolean;
   }>(
-    `insert into clients (id, email, password_hash, profile_completed)
-     values ($1, $2, $3, false)
-     returning id, email, first_name, middle_name, last_name, phone, country, age, profile_completed, verification_status`,
-    [clientId, email, passwordHash],
+    `insert into clients (
+       id, email, password_hash, profile_completed,
+       signup_intent, case_details_completed
+     )
+     values ($1, $2, $3, false, $4, $5)
+     returning id, email, first_name, middle_name, last_name, phone, country, age,
+               profile_completed, verification_status, signup_intent, case_details_completed,
+               case_amount_lost, case_approximate_dates, case_company_names,
+               case_person_names, case_bank_names, case_crypto_exchanges`,
+    [clientId, email, passwordHash, signupIntent, caseDetailsCompleted],
   );
 
   const client = mapClientRow(inserted[0]);

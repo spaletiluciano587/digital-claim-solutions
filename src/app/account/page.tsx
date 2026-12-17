@@ -46,6 +46,8 @@ interface ClientProfile {
   age: number | null;
   profileCompleted: boolean;
   verificationStatus: "unverified" | "pending" | "verified";
+  signupIntent?: "account" | "case";
+  caseDetailsCompleted?: boolean;
 }
 
 interface MeResponse {
@@ -364,9 +366,22 @@ export default function AccountPage() {
       .then((res) => res.json() as Promise<MeResponse>)
       .then((data) => {
         if (cancelled) return;
-        if (data.authenticated && data.client && !data.client.profileCompleted) {
-          router.replace("/onboarding");
-          return;
+        if (data.authenticated && data.client) {
+          if (!data.client.profileCompleted) {
+            router.replace(
+              data.client.signupIntent === "case"
+                ? "/onboarding?flow=case"
+                : "/onboarding",
+            );
+            return;
+          }
+          if (
+            data.client.signupIntent === "case" &&
+            !data.client.caseDetailsCompleted
+          ) {
+            router.replace("/case-details");
+            return;
+          }
         }
         setClient(data.client);
         setBalances(data.balances ?? EMPTY_BALANCES);
