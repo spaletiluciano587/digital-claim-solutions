@@ -106,7 +106,7 @@ const QUICK_COUNTRIES = [
 
 const ARCS: TrailArc[] = [
   { from: [40.7, -74.0], to: [51.5, -0.1], speed: 0.25, phase: 0.0, lift: 0.24 },
-  { from: [51.5, -0.1], to: [41.7, 44.8], speed: 0.28, phase: 0.22, lift: 0.2 },
+  { from: [51.5, -0.1], to: [48.8, 2.3], speed: 0.28, phase: 0.22, lift: 0.2 },
   { from: [47.3, 8.5], to: [25.2, 55.3], speed: 0.24, phase: 0.45, lift: 0.26 },
   { from: [25.2, 55.3], to: [1.3, 103.8], speed: 0.27, phase: 0.65, lift: 0.25 },
   { from: [31.2, 121.5], to: [35.6, 139.7], speed: 0.34, phase: 0.12, lift: 0.16 },
@@ -201,7 +201,7 @@ function buildCountries(): CountryEntry[] {
 
   for (const feat of collection.features) {
     const name = feat.properties?.name?.trim() || "";
-    if (!name || name === "Antarctica") continue;
+    if (!name || name === "Antarctica" || name === "Georgia") continue;
 
     const geom = feat.geometry;
     const rawRings: Position[][] = [];

@@ -74,7 +74,7 @@ function formatRegisteredDate(value: string): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Asia/Tbilisi",
+    timeZone: "UTC",
   }).format(date);
 }
 
@@ -783,8 +783,7 @@ export default function AdminPage() {
                       {balanceSummary(client.balances ?? EMPTY_BALANCES)}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Registered {formatRegisteredDate(client.createdAt)} ·
-                      Asia/Tbilisi
+                      Registered {formatRegisteredDate(client.createdAt)} UTC
                     </p>
                   </button>
                 );

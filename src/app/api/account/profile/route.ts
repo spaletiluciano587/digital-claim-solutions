@@ -76,6 +76,12 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
+  if (country.toLowerCase() === "georgia") {
+    return NextResponse.json(
+      { error: "Please select another country." },
+      { status: 400 },
+    );
+  }
   if (!Number.isInteger(parsedAge) || parsedAge < 18 || parsedAge > 120) {
     return NextResponse.json(
       { error: "Enter a valid age between 18 and 120." },

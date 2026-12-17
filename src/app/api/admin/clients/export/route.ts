@@ -57,7 +57,7 @@ function formatRegisteredAt(value: string | Date): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Asia/Tbilisi",
+    timeZone: "UTC",
   }).format(date);
 }
 

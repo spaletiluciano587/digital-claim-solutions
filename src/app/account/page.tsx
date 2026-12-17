@@ -504,7 +504,7 @@ export default function AccountPage() {
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",
-        timeZone: "Asia/Tbilisi",
+        timeZone: "UTC",
       }).format(new Date(pricesUpdatedAt))}`
     : "Live market value";
 
