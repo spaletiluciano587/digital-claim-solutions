@@ -41,6 +41,27 @@ const services = [
   },
 ];
 
+const leadership = [
+  {
+    name: "Malcolm Wright",
+    role: "Chief Executive Officer",
+    photo: "/team/malcolm-wright.svg",
+    bio: "Malcolm leads Digital Claim Solutions with decades of experience across virtual-asset regulation, compliance and financial crime. He has held senior roles at BitMEX and Revolut, contributed to Dubai’s Virtual Asset Regulatory Authority, and helped shape global Travel Rule standards including IVMS101.",
+  },
+  {
+    name: "Martina Weimert",
+    role: "Chief of Staff",
+    photo: "/team/martina-weimert.svg",
+    bio: "Martina brings more than 20 years in international payments, fintech and blockchain. She previously led EPI Company, headed European payments work at Oliver Wyman, and held senior roles at Capgemini and Deutsche Bank in France, coordinating complex cross-border programmes.",
+  },
+  {
+    name: "Jan-Oliver Sell",
+    role: "Financial Director",
+    photo: "/team/jan-oliver-sell.svg",
+    bio: "Jan-Oliver oversees financial direction with two decades of leadership across asset management and crypto infrastructure. He previously served as Managing Director of Coinbase Germany, securing BaFin’s first crypto custody licence, and held leadership roles at Binance and iFunded after senior City of London fund roles.",
+  },
+];
+
 const steps = [
   {
     icon: UserPlus,
@@ -374,6 +395,48 @@ export default function HomePage() {
                   Open a case
                 </Link>
               </Tilt3DCard>
+            </div>
+          </div>
+        </section>
+
+        {/* Leadership */}
+        <section className="border-t bg-[linear-gradient(180deg,#f3f5f8_0%,#e6e9ef_100%)]">
+          <div className="mx-auto max-w-6xl px-4 py-20">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#f59a1a]">
+                Leadership
+              </p>
+              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0b1f3a] sm:text-4xl">
+                The people behind the casework
+              </h2>
+              <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+                Our senior team brings regulatory, payments and crypto-operations
+                experience to every investigation we open.
+              </p>
+            </div>
+
+            <div className="mt-12 grid gap-10 md:grid-cols-3">
+              {leadership.map((person) => (
+                <article key={person.name} className="group">
+                  <div className="overflow-hidden rounded-2xl border border-[#0b1f3a]/12 bg-[#0b1f3a] shadow-[0_18px_40px_rgba(11,31,58,0.12)]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={person.photo}
+                      alt={`${person.name}, ${person.role}`}
+                      className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+                    />
+                  </div>
+                  <h3 className="mt-5 font-display text-2xl font-semibold text-[#0b1f3a]">
+                    {person.name}
+                  </h3>
+                  <p className="mt-1 text-sm font-semibold uppercase tracking-[0.12em] text-[#f59a1a]">
+                    {person.role}
+                  </p>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                    {person.bio}
+                  </p>
+                </article>
+              ))}
             </div>
           </div>
         </section>
