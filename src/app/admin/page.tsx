@@ -629,7 +629,8 @@ export default function AdminPage() {
               </h1>
               {staffRole === "manager" ? (
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Signed in as manager · client file downloads are admin-only
+                  Signed in as manager · shows clients registered in the last 12
+                  hours · client file downloads are admin-only
                 </p>
               ) : null}
             </div>
@@ -690,7 +691,9 @@ export default function AdminPage() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     {clientsLoading
                       ? "Loading client registrations…"
-                      : `${filteredRegisteredClients.length} of ${registeredClients.length} shown · click one to edit`}
+                      : staffRole === "manager"
+                        ? `${filteredRegisteredClients.length} of ${registeredClients.length} from the last 12 hours · click one to edit`
+                        : `${filteredRegisteredClients.length} of ${registeredClients.length} shown · click one to edit`}
                   </p>
                 </div>
               </div>
@@ -735,7 +738,9 @@ export default function AdminPage() {
             filteredRegisteredClients.length === 0 ? (
               <p className="mt-4 rounded-xl border border-dashed bg-background/50 p-5 text-sm text-muted-foreground">
                 {registeredClients.length === 0
-                  ? "No clients have registered on this live database yet."
+                  ? staffRole === "manager"
+                    ? "No clients registered in the last 12 hours."
+                    : "No clients have registered on this live database yet."
                   : "No registered accounts match this search."}
               </p>
             ) : null}

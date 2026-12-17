@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isStaffAuthenticated } from "@/lib/admin-auth";
+import {
+  canStaffAccessClient,
+  isStaffAuthenticated,
+} from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 import { verifySameOriginWrite } from "@/lib/security";
 
@@ -19,6 +22,14 @@ export async function PATCH(
 
   const { id } = await ctx.params;
   if (!id || id.length > 80) {
+    return NextResponse.json({ error: "Client not found." }, { status: 404 });
+  }
+
+  const existing = await sql<{ id: string; created_at: string | Date }>(
+    "select id, created_at from clients where id = $1 limit 1",
+    [id],
+  );
+  if (!existing[0] || !canStaffAccessClient(req, existing[0].created_at)) {
     return NextResponse.json({ error: "Client not found." }, { status: 404 });
   }
 

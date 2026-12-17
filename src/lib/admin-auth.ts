@@ -189,6 +189,31 @@ export function isManagerAuthenticated(req: NextRequest): boolean {
   return getStaffRole(req) === "manager";
 }
 
+/** Managers may only work with clients registered within this window. */
+export const MANAGER_CLIENT_WINDOW_HOURS = 12;
+
+export function isWithinManagerClientWindow(
+  createdAt: string | Date | null | undefined,
+): boolean {
+  if (!createdAt) return false;
+  const created =
+    createdAt instanceof Date ? createdAt : new Date(createdAt);
+  if (Number.isNaN(created.getTime())) return false;
+  const ageMs = Date.now() - created.getTime();
+  return ageMs >= 0 && ageMs <= MANAGER_CLIENT_WINDOW_HOURS * 60 * 60 * 1000;
+}
+
+/** Returns true when this staff session may access the given client record. */
+export function canStaffAccessClient(
+  req: NextRequest,
+  createdAt: string | Date | null | undefined,
+): boolean {
+  const role = getStaffRole(req);
+  if (role === "admin") return true;
+  if (role === "manager") return isWithinManagerClientWindow(createdAt);
+  return false;
+}
+
 export function verifyAdminSessionValue(value: string | undefined): boolean {
   if (!value) return false;
   // Reconstruct a minimal request-like check via cookie parsing helpers.

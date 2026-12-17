@@ -22,4 +22,4 @@ Open `http://127.0.0.1:3000` in your browser. Local runs use PGlite (stored in `
 - `TELEGRAM_BOT_TOKEN` — Telegram Bot API relay token (created via `@BotFather`) used solely to forward visitor messages to your human support chat and pull human replies back.
 - `TELEGRAM_SUPPORT_CHAT_ID` — Telegram chat or group ID where your live human support team receives messages and replies directly to them.
 - `ADMIN_PASSWORD` — Admin password for `/admin` (full access, including Excel export and client file downloads).
-- `MANAGER_PASSWORD` — Manager password for the same `/admin` panel. Managers can manage clients and balances, but cannot download Excel exports or client uploaded files.
+- `MANAGER_PASSWORD` — Manager password for the same `/admin` panel. Managers can manage clients and balances for registrations from the last 12 hours only, and cannot download Excel exports or client uploaded files.

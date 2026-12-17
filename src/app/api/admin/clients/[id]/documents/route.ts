@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isStaffAuthenticated } from "@/lib/admin-auth";
+import {
+  canStaffAccessClient,
+  isStaffAuthenticated,
+} from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 
 interface DocumentMetaRow {
@@ -14,6 +17,7 @@ interface DocumentMetaRow {
 interface ClientStatusRow {
   id: string;
   verification_status: string;
+  created_at: string | Date;
 }
 
 export async function GET(
@@ -30,10 +34,10 @@ export async function GET(
   }
 
   const clients = await sql<ClientStatusRow>(
-    "select id, verification_status from clients where id = $1 limit 1",
+    "select id, verification_status, created_at from clients where id = $1 limit 1",
     [id],
   );
-  if (!clients[0]) {
+  if (!clients[0] || !canStaffAccessClient(req, clients[0].created_at)) {
     return NextResponse.json({ error: "Client not found." }, { status: 404 });
   }
 

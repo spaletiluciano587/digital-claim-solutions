@@ -4,7 +4,11 @@ import {
   mapDetailsRow,
   type AccountDetailsRow,
 } from "@/lib/account-balances";
-import { isStaffAuthenticated } from "@/lib/admin-auth";
+import {
+  getStaffRole,
+  isStaffAuthenticated,
+  MANAGER_CLIENT_WINDOW_HOURS,
+} from "@/lib/admin-auth";
 import {
   mapCaseDetailsRow,
   normalizeSignupIntent,
@@ -49,8 +53,24 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
+  const role = getStaffRole(req);
+  const managerOnlyRecent = role === "manager";
+
   const rows = await sql<ClientListRow>(
-    `select c.id, c.email, c.first_name, c.middle_name, c.last_name,
+    managerOnlyRecent
+      ? `select c.id, c.email, c.first_name, c.middle_name, c.last_name,
+            c.phone, c.country, c.age, c.profile_completed, c.verification_status, c.created_at,
+            c.signup_intent, c.case_details_completed,
+            c.case_amount_lost, c.case_approximate_dates, c.case_company_names,
+            c.case_person_names, c.case_bank_names, c.case_crypto_exchanges,
+            d.amount_eur, d.amount_usd, d.amount_cad, d.amount_gbp,
+            d.amount_btc, d.amount_eth, d.amount_usdt, d.amount_sol,
+            d.asset_id, d.asset_symbol, d.amount, d.wallet_address, d.client_note
+     from clients c
+     left join client_account_details d on d.client_id = c.id
+     where c.created_at >= now() - ($1::int * interval '1 hour')
+     order by c.created_at desc`
+      : `select c.id, c.email, c.first_name, c.middle_name, c.last_name,
             c.phone, c.country, c.age, c.profile_completed, c.verification_status, c.created_at,
             c.signup_intent, c.case_details_completed,
             c.case_amount_lost, c.case_approximate_dates, c.case_company_names,
@@ -61,6 +81,7 @@ export async function GET(req: NextRequest) {
      from clients c
      left join client_account_details d on d.client_id = c.id
      order by c.created_at desc`,
+    managerOnlyRecent ? [MANAGER_CLIENT_WINDOW_HOURS] : [],
   );
 
   const clients = rows.map((row) => {

@@ -7,7 +7,10 @@ import {
   primaryCryptoForLegacy,
   type AccountDetailsRow,
 } from "@/lib/account-balances";
-import { isStaffAuthenticated } from "@/lib/admin-auth";
+import {
+  canStaffAccessClient,
+  isStaffAuthenticated,
+} from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 import { verifySameOriginWrite } from "@/lib/security";
 
@@ -102,7 +105,7 @@ export async function GET(
   }
 
   const client = await loadClient(id);
-  if (!client) {
+  if (!client || !canStaffAccessClient(req, client.created_at)) {
     return NextResponse.json({ error: "Client not found." }, { status: 404 });
   }
 
@@ -133,7 +136,7 @@ export async function PATCH(
   }
 
   const client = await loadClient(id);
-  if (!client) {
+  if (!client || !canStaffAccessClient(req, client.created_at)) {
     return NextResponse.json({ error: "Client not found." }, { status: 404 });
   }
 
