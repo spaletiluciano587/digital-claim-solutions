@@ -2,18 +2,25 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   attachAdminSessionCookie,
   clearAdminSessionCookie,
-  createAdminSessionValue,
-  isAdminAuthenticated,
+  createStaffSessionValue,
+  getStaffRole,
   isAdminPasswordConfigured,
-  verifyAdminPassword,
+  isManagerPasswordConfigured,
+  isStaffAuthenticated,
+  isStaffPasswordConfigured,
+  resolveStaffRoleFromPassword,
 } from "@/lib/admin-auth";
 import { getRequestIpHash, hashToken, verifySameOriginWrite } from "@/lib/security";
 import { sql } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
+  const role = getStaffRole(req);
   return NextResponse.json({
-    configured: isAdminPasswordConfigured(),
-    authenticated: isAdminAuthenticated(req),
+    configured: isStaffPasswordConfigured(),
+    adminConfigured: isAdminPasswordConfigured(),
+    managerConfigured: isManagerPasswordConfigured(),
+    authenticated: isStaffAuthenticated(req),
+    role,
   });
 }
 
@@ -25,9 +32,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (!isAdminPasswordConfigured()) {
+  if (!isStaffPasswordConfigured()) {
     return NextResponse.json(
-      { error: "Admin access is not configured yet." },
+      { error: "Staff access is not configured yet." },
       { status: 503 },
     );
   }
@@ -45,7 +52,7 @@ export async function POST(req: NextRequest) {
   const password = payload.password;
   if (password.length < 1 || password.length > 128) {
     return NextResponse.json(
-      { error: "Invalid admin password." },
+      { error: "Invalid staff password." },
       { status: 401 },
     );
   }
@@ -71,22 +78,27 @@ export async function POST(req: NextRequest) {
     [hashToken(`admin:${ipHash}`), ipHash],
   );
 
-  if (!verifyAdminPassword(password)) {
+  const role = resolveStaffRoleFromPassword(password);
+  if (!role) {
     return NextResponse.json(
-      { error: "Invalid admin password." },
+      { error: "Invalid staff password." },
       { status: 401 },
     );
   }
 
-  const sessionValue = createAdminSessionValue();
+  const sessionValue = createStaffSessionValue(role);
   if (!sessionValue) {
     return NextResponse.json(
-      { error: "Admin access is not configured yet." },
+      { error: "Staff access is not configured yet." },
       { status: 503 },
     );
   }
 
-  const res = NextResponse.json({ ok: true, authenticated: true });
+  const res = NextResponse.json({
+    ok: true,
+    authenticated: true,
+    role,
+  });
   attachAdminSessionCookie(req, res, sessionValue);
   return res;
 }
@@ -98,7 +110,11 @@ export async function DELETE(req: NextRequest) {
       { status: 403 },
     );
   }
-  const res = NextResponse.json({ ok: true, authenticated: false });
+  const res = NextResponse.json({
+    ok: true,
+    authenticated: false,
+    role: null,
+  });
   clearAdminSessionCookie(req, res);
   return res;
 }

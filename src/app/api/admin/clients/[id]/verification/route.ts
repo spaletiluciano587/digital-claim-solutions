@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { isStaffAuthenticated } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 import { verifySameOriginWrite } from "@/lib/security";
 
@@ -13,7 +13,7 @@ export async function PATCH(
       { status: 403 },
     );
   }
-  if (!isAdminAuthenticated(req)) {
+  if (!isStaffAuthenticated(req)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 

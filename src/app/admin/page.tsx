@@ -48,6 +48,7 @@ interface ClientDocumentItem {
 }
 
 type DisplayCurrency = (typeof FIAT_CURRENCIES)[number]["code"];
+type StaffRole = "admin" | "manager";
 
 type LivePrices = Record<
   string,
@@ -112,10 +113,12 @@ function fiatFieldForCode(code: DisplayCurrency): FiatField {
 export default function AdminPage() {
   const [authLoading, setAuthLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
+  const [staffRole, setStaffRole] = useState<StaffRole | null>(null);
   const [configured, setConfigured] = useState(true);
   const [adminPassword, setAdminPassword] = useState("");
   const [unlockError, setUnlockError] = useState("");
   const [unlocking, setUnlocking] = useState(false);
+  const canDownloadClientFiles = staffRole === "admin";
 
   const [search, setSearch] = useState("");
   const [registeredClients, setRegisteredClients] = useState<
@@ -227,14 +230,19 @@ export default function AdminPage() {
         const data = (await res.json()) as {
           configured?: boolean;
           authenticated?: boolean;
+          role?: StaffRole | null;
         };
         if (cancelled) return;
         setConfigured(Boolean(data.configured));
         setAuthenticated(Boolean(data.authenticated));
+        setStaffRole(
+          data.role === "admin" || data.role === "manager" ? data.role : null,
+        );
       } catch {
         if (!cancelled) {
           setConfigured(false);
           setAuthenticated(false);
+          setStaffRole(null);
         }
       } finally {
         if (!cancelled) setAuthLoading(false);
@@ -339,12 +347,16 @@ export default function AdminPage() {
       const data = (await res.json()) as {
         error?: string;
         authenticated?: boolean;
+        role?: StaffRole | null;
       };
       if (!res.ok) {
-        setUnlockError(data.error || "Could not unlock admin.");
+        setUnlockError(data.error || "Could not unlock staff panel.");
         return;
       }
       setAuthenticated(Boolean(data.authenticated));
+      setStaffRole(
+        data.role === "admin" || data.role === "manager" ? data.role : null,
+      );
       setAdminPassword("");
     } catch {
       setUnlockError("Network error while unlocking. Please try again.");
@@ -364,6 +376,7 @@ export default function AdminPage() {
       // Ignore network failures; local UI still locks.
     }
     setAuthenticated(false);
+    setStaffRole(null);
     setRegisteredClients([]);
     setSelectedId(null);
   }
@@ -552,19 +565,19 @@ export default function AdminPage() {
               <LockKeyhole className="h-5 w-5" aria-hidden="true" />
             </div>
             <h1 className="mt-4 text-center font-display text-2xl font-bold text-[#0b1f3a]">
-              Admin unlock
+              Staff unlock
             </h1>
             <p className="mt-2 text-center text-sm text-muted-foreground">
               {configured
-                ? "Enter the admin password to open account controls."
-                : "Set the ADMIN_PASSWORD app secret before unlocking this panel."}
+                ? "Enter the admin or manager password to open account controls."
+                : "Set ADMIN_PASSWORD or MANAGER_PASSWORD before unlocking this panel."}
             </p>
             {configured ? (
               <form className="mt-6 space-y-3" onSubmit={handleUnlock}>
                 <Input
                   type="password"
                   autoComplete="current-password"
-                  placeholder="Admin password"
+                  placeholder="Admin or manager password"
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}
                   className="h-11 bg-white"
@@ -580,7 +593,7 @@ export default function AdminPage() {
                   disabled={unlocking}
                   className="h-11 w-full rounded-xl bg-[#0b1f3a] text-sm font-semibold text-white hover:bg-[#13325c]"
                 >
-                  {unlocking ? "Unlocking…" : "Unlock admin"}
+                  {unlocking ? "Unlocking…" : "Unlock"}
                 </Button>
               </form>
             ) : null}
@@ -599,11 +612,16 @@ export default function AdminPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Admin controls
+                {staffRole === "manager" ? "Manager controls" : "Admin controls"}
               </p>
               <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-[#0b1f3a] sm:text-4xl">
                 Client balances
               </h1>
+              {staffRole === "manager" ? (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Signed in as manager · client file downloads are admin-only
+                </p>
+              ) : null}
             </div>
             <Button
               type="button"
@@ -667,16 +685,18 @@ export default function AdminPage() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void handleDownloadClientsExcel()}
-                  disabled={exportingClients || clientsLoading}
-                  className="h-9 rounded-lg bg-white px-3.5"
-                >
-                  <Download className="mr-1.5 h-3.5 w-3.5" />
-                  {exportingClients ? "Preparing…" : "Download Excel"}
-                </Button>
+                {canDownloadClientFiles ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void handleDownloadClientsExcel()}
+                    disabled={exportingClients || clientsLoading}
+                    className="h-9 rounded-lg bg-white px-3.5"
+                  >
+                    <Download className="mr-1.5 h-3.5 w-3.5" />
+                    {exportingClients ? "Preparing…" : "Download Excel"}
+                  </Button>
+                ) : null}
                 <Button
                   type="button"
                   variant="outline"
@@ -1041,12 +1061,18 @@ export default function AdminPage() {
                               · {(doc.fileSize / 1024).toFixed(1)} KB
                             </p>
                           </div>
-                          <a
-                            href={`/api/admin/documents/${doc.id}`}
-                            className="rounded-md border px-2.5 py-1 text-xs font-semibold text-[#0b1f3a] hover:bg-secondary"
-                          >
-                            Download
-                          </a>
+                          {canDownloadClientFiles ? (
+                            <a
+                              href={`/api/admin/documents/${doc.id}`}
+                              className="rounded-md border px-2.5 py-1 text-xs font-semibold text-[#0b1f3a] hover:bg-secondary"
+                            >
+                              Download
+                            </a>
+                          ) : (
+                            <span className="rounded-md border border-dashed px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                              Admin download only
+                            </span>
+                          )}
                         </div>
                       ))
                     )}

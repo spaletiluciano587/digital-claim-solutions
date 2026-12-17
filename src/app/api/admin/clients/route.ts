@@ -4,7 +4,7 @@ import {
   mapDetailsRow,
   type AccountDetailsRow,
 } from "@/lib/account-balances";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { isStaffAuthenticated } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 
 interface ClientListRow extends AccountDetailsRow {
@@ -33,7 +33,7 @@ function formatFullName(parts: {
 }
 
 export async function GET(req: NextRequest) {
-  if (!isAdminAuthenticated(req)) {
+  if (!isStaffAuthenticated(req)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 

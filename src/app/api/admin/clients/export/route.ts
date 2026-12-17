@@ -4,7 +4,11 @@ import {
   mapDetailsRow,
   type AccountDetailsRow,
 } from "@/lib/account-balances";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import {
+  getStaffRole,
+  isAdminAuthenticated,
+  isStaffAuthenticated,
+} from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 
 interface ClientExportRow extends AccountDetailsRow {
@@ -52,8 +56,19 @@ function verificationLabel(status: string | null | undefined): string {
 }
 
 export async function GET(req: NextRequest) {
-  if (!isAdminAuthenticated(req)) {
+  if (!isStaffAuthenticated(req)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+  if (!isAdminAuthenticated(req)) {
+    return NextResponse.json(
+      {
+        error:
+          getStaffRole(req) === "manager"
+            ? "Managers cannot download client Excel exports."
+            : "Admin access required.",
+      },
+      { status: 403 },
+    );
   }
 
   const rows = await sql<ClientExportRow>(

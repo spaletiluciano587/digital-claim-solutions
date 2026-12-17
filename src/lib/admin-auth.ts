@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 export const ADMIN_COOKIE_NAME = "dcs_admin_session";
+export type StaffRole = "admin" | "manager";
+
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12;
 
 function getAdminPassword(): string {
@@ -14,49 +16,37 @@ function getAdminPassword(): string {
   return "";
 }
 
+function getManagerPassword(): string {
+  const configured = process.env.MANAGER_PASSWORD?.trim() ?? "";
+  if (configured) return configured;
+  // Local/preview fallback only — published apps should set MANAGER_PASSWORD.
+  if (!(process.env.CURSOR_APP_ID?.trim() ?? "")) {
+    return "local-manager";
+  }
+  return "";
+}
+
+function passwordForRole(role: StaffRole): string {
+  return role === "admin" ? getAdminPassword() : getManagerPassword();
+}
+
 export function isAdminPasswordConfigured(): boolean {
   return getAdminPassword().length > 0;
 }
 
-function signAdminSession(expiresAt: number, secret: string): string {
-  const payload = String(expiresAt);
-  const sig = crypto
-    .createHmac("sha256", secret)
-    .update(`dcs-admin:${payload}`)
-    .digest("hex");
-  return `${payload}.${sig}`;
+export function isManagerPasswordConfigured(): boolean {
+  return getManagerPassword().length > 0;
 }
 
-export function createAdminSessionValue(): string | null {
-  const secret = getAdminPassword();
-  if (!secret) return null;
-  return signAdminSession(Date.now() + SESSION_TTL_MS, secret);
+export function isStaffPasswordConfigured(): boolean {
+  return isAdminPasswordConfigured() || isManagerPasswordConfigured();
 }
 
-export function verifyAdminSessionValue(value: string | undefined): boolean {
-  const secret = getAdminPassword();
-  if (!secret || !value) return false;
-  const [payload, sig] = value.split(".");
-  if (!payload || !sig) return false;
-  const expiresAt = Number(payload);
-  if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) return false;
-  const expected = crypto
-    .createHmac("sha256", secret)
-    .update(`dcs-admin:${payload}`)
-    .digest("hex");
-  const a = Buffer.from(sig);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
-}
-
-export function verifyAdminPassword(password: string): boolean {
-  const secret = getAdminPassword();
+function scryptMatch(password: string, secret: string, saltSeed: string): boolean {
   if (!secret || !password) return false;
-  // Slow hash so online guessing against the public unlock form is expensive.
   const salt = crypto
     .createHash("sha256")
-    .update("dcs-admin-password-v1")
+    .update(saltSeed)
     .digest("hex")
     .slice(0, 32);
   const a = crypto.scryptSync(password, salt, 64);
@@ -64,8 +54,160 @@ export function verifyAdminPassword(password: string): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
+export function verifyAdminPassword(password: string): boolean {
+  return scryptMatch(password, getAdminPassword(), "dcs-admin-password-v1");
+}
+
+export function verifyManagerPassword(password: string): boolean {
+  return scryptMatch(password, getManagerPassword(), "dcs-manager-password-v1");
+}
+
+/** Resolve which staff role the password unlocks. Admin wins if both match. */
+export function resolveStaffRoleFromPassword(
+  password: string,
+): StaffRole | null {
+  if (!password) return null;
+  const adminOk = verifyAdminPassword(password);
+  const managerOk = verifyManagerPassword(password);
+  if (adminOk) return "admin";
+  if (managerOk) return "manager";
+  return null;
+}
+
+function signStaffSession(
+  role: StaffRole,
+  expiresAt: number,
+  secret: string,
+): string {
+  const payload = `${role}.${expiresAt}`;
+  const sig = crypto
+    .createHmac("sha256", secret)
+    .update(`dcs-staff:${payload}`)
+    .digest("hex");
+  return `${payload}.${sig}`;
+}
+
+export function createStaffSessionValue(role: StaffRole): string | null {
+  const secret = passwordForRole(role);
+  if (!secret) return null;
+  return signStaffSession(role, Date.now() + SESSION_TTL_MS, secret);
+}
+
+/** @deprecated Prefer createStaffSessionValue("admin") */
+export function createAdminSessionValue(): string | null {
+  return createStaffSessionValue("admin");
+}
+
+function parseStaffSession(
+  value: string | undefined,
+): { role: StaffRole; expiresAt: number; sig: string } | null {
+  if (!value) return null;
+  const parts = value.split(".");
+  if (parts.length === 3) {
+    const [roleRaw, expiresRaw, sig] = parts;
+    if (roleRaw !== "admin" && roleRaw !== "manager") return null;
+    if (!expiresRaw || !sig) return null;
+    const expiresAt = Number(expiresRaw);
+    if (!Number.isFinite(expiresAt)) return null;
+    return { role: roleRaw, expiresAt, sig };
+  }
+
+  // Legacy admin sessions: expiresAt.sig (treat as admin).
+  if (parts.length === 2) {
+    const [expiresRaw, sig] = parts;
+    if (!expiresRaw || !sig) return null;
+    const expiresAt = Number(expiresRaw);
+    if (!Number.isFinite(expiresAt)) return null;
+    return { role: "admin", expiresAt, sig };
+  }
+
+  return null;
+}
+
+function expectedSignature(
+  role: StaffRole,
+  expiresAt: number,
+  secret: string,
+  legacy: boolean,
+): string {
+  if (legacy) {
+    return crypto
+      .createHmac("sha256", secret)
+      .update(`dcs-admin:${expiresAt}`)
+      .digest("hex");
+  }
+  return crypto
+    .createHmac("sha256", secret)
+    .update(`dcs-staff:${role}.${expiresAt}`)
+    .digest("hex");
+}
+
+export function getStaffSession(
+  req: NextRequest,
+): { role: StaffRole; expiresAt: number } | null {
+  const raw = req.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  const parsed = parseStaffSession(raw);
+  if (!parsed) return null;
+  if (Date.now() > parsed.expiresAt) return null;
+
+  const secret = passwordForRole(parsed.role);
+  if (!secret) return null;
+
+  const legacy = Boolean(raw && raw.split(".").length === 2);
+  // Legacy cookies only exist for admin.
+  if (legacy && parsed.role !== "admin") return null;
+
+  const expected = expectedSignature(
+    parsed.role,
+    parsed.expiresAt,
+    secret,
+    legacy,
+  );
+  const a = Buffer.from(parsed.sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return null;
+  if (!crypto.timingSafeEqual(a, b)) return null;
+
+  return { role: parsed.role, expiresAt: parsed.expiresAt };
+}
+
+export function getStaffRole(req: NextRequest): StaffRole | null {
+  return getStaffSession(req)?.role ?? null;
+}
+
+/** Admin or manager may access staff tools. */
+export function isStaffAuthenticated(req: NextRequest): boolean {
+  return getStaffSession(req) !== null;
+}
+
+/** Full admin only (file downloads / Excel export). */
 export function isAdminAuthenticated(req: NextRequest): boolean {
-  return verifyAdminSessionValue(req.cookies.get(ADMIN_COOKIE_NAME)?.value);
+  return getStaffRole(req) === "admin";
+}
+
+export function isManagerAuthenticated(req: NextRequest): boolean {
+  return getStaffRole(req) === "manager";
+}
+
+export function verifyAdminSessionValue(value: string | undefined): boolean {
+  if (!value) return false;
+  // Reconstruct a minimal request-like check via cookie parsing helpers.
+  const parsed = parseStaffSession(value);
+  if (!parsed || Date.now() > parsed.expiresAt) return false;
+  const secret = passwordForRole(parsed.role);
+  if (!secret) return false;
+  const legacy = value.split(".").length === 2;
+  if (legacy && parsed.role !== "admin") return false;
+  const expected = expectedSignature(
+    parsed.role,
+    parsed.expiresAt,
+    secret,
+    legacy,
+  );
+  const a = Buffer.from(parsed.sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 export function attachAdminSessionCookie(

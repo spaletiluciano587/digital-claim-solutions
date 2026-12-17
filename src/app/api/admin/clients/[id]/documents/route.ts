@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { isStaffAuthenticated } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 
 interface DocumentMetaRow {
@@ -20,7 +20,7 @@ export async function GET(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> },
 ) {
-  if (!isAdminAuthenticated(req)) {
+  if (!isStaffAuthenticated(req)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
