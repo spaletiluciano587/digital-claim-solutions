@@ -18,6 +18,8 @@ import {
   CRYPTO_BALANCE_ASSETS,
   EMPTY_BALANCES,
   FIAT_CURRENCIES,
+  FIAT_PRICE_KEYS,
+  type FiatPriceKey,
   formatCryptoAmount,
   formatFiat,
   type AccountBalances,
@@ -62,7 +64,7 @@ type StaffRole = "admin" | "manager";
 
 type LivePrices = Record<
   string,
-  Partial<Record<"eur" | "usd" | "cad" | "gbp", number>>
+  Partial<Record<FiatPriceKey, number>>
 >;
 
 function formatRegisteredDate(value: string): string {
@@ -284,7 +286,7 @@ export default function AdminPage() {
       try {
         const ids = CRYPTO_BALANCE_ASSETS.map((a) => a.id).join(",");
         const res = await fetch(
-          `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=eur,usd,cad,gbp`,
+          `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=${FIAT_PRICE_KEYS.join(",")}`,
           { cache: "no-store" },
         );
         if (!res.ok) throw new Error(String(res.status));
@@ -320,11 +322,7 @@ export default function AdminPage() {
   );
 
   const liveBreakdown = useMemo(() => {
-    const currencyKey = displayCurrency.toLowerCase() as
-      | "eur"
-      | "usd"
-      | "cad"
-      | "gbp";
+    const currencyKey = displayCurrency.toLowerCase() as FiatPriceKey;
 
     return CRYPTO_BALANCE_ASSETS.map((asset) => {
       const amount = cryptoAmounts[asset.id as keyof typeof cryptoAmounts] ?? 0;
@@ -495,6 +493,7 @@ export default function AdminPage() {
       amountUsd: 0,
       amountCad: 0,
       amountGbp: 0,
+      amountAud: 0,
     };
     const selectedField = fiatFieldForCode(displayCurrency);
     fiatPayload[selectedField] = Number(liveTotal.toFixed(2));
@@ -644,7 +643,7 @@ export default function AdminPage() {
             </Button>
           </div>
           <p className="mt-3 rounded-xl border border-[#f59a1a]/35 bg-[#f59a1a]/10 px-4 py-2.5 text-sm text-[#7a4a00]">
-            Enter crypto amounts, choose EUR/USD/CAD/GBP, and save. Live market
+            Enter crypto amounts, choose EUR/USD/CAD/GBP/AUD, and save. Live market
             prices convert crypto to the selected fiat automatically. The client
             only sees that one fiat currency plus their crypto.
           </p>

@@ -28,6 +28,7 @@ import {
   CRYPTO_BALANCE_ASSETS,
   EMPTY_BALANCES,
   FIAT_CURRENCIES,
+  type FiatPriceKey,
   formatCryptoAmount,
   formatFiat,
   hasAnyBalance,
@@ -72,6 +73,7 @@ const FALLBACK_FX_TO_EUR: Record<string, number> = {
   USD: 0.92,
   CAD: 0.67,
   GBP: 1.17,
+  AUD: 0.6,
 };
 
 function downsample(points: PricePoint[], max = 85) {
@@ -118,7 +120,8 @@ function PortfolioChartCard({
     balances.amountEur * (fxToEur.EUR ?? 1) +
     balances.amountUsd * (fxToEur.USD ?? FALLBACK_FX_TO_EUR.USD) +
     balances.amountCad * (fxToEur.CAD ?? FALLBACK_FX_TO_EUR.CAD) +
-    balances.amountGbp * (fxToEur.GBP ?? FALLBACK_FX_TO_EUR.GBP);
+    balances.amountGbp * (fxToEur.GBP ?? FALLBACK_FX_TO_EUR.GBP) +
+    balances.amountAud * (fxToEur.AUD ?? FALLBACK_FX_TO_EUR.AUD);
 
   const chartKey = [
     days,
@@ -354,7 +357,7 @@ export default function AccountPage() {
   const [balances, setBalances] = useState<AccountBalances>(EMPTY_BALANCES);
   const [fxToEur, setFxToEur] = useState<Record<string, number>>(FALLBACK_FX_TO_EUR);
   const [livePrices, setLivePrices] = useState<
-    Record<string, Partial<Record<"eur" | "usd" | "cad" | "gbp", number>>>
+    Record<string, Partial<Record<FiatPriceKey, number>>>
   >({});
   const [pricesUpdatedAt, setPricesUpdatedAt] = useState<string>("");
   const [copied, setCopied] = useState(false);
@@ -397,7 +400,7 @@ export default function AccountPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("https://api.frankfurter.app/latest?from=EUR&to=USD,CAD,GBP", {
+    fetch("https://api.frankfurter.app/latest?from=EUR&to=USD,CAD,GBP,AUD", {
       signal: controller.signal,
     })
       .then(async (res) => {
@@ -411,6 +414,7 @@ export default function AccountPage() {
           USD: rates.USD ? 1 / rates.USD : FALLBACK_FX_TO_EUR.USD,
           CAD: rates.CAD ? 1 / rates.CAD : FALLBACK_FX_TO_EUR.CAD,
           GBP: rates.GBP ? 1 / rates.GBP : FALLBACK_FX_TO_EUR.GBP,
+          AUD: rates.AUD ? 1 / rates.AUD : FALLBACK_FX_TO_EUR.AUD,
         });
       })
       .catch(() => {
@@ -430,7 +434,7 @@ export default function AccountPage() {
         const body = (await res.json()) as {
           prices?: Record<
             string,
-            Partial<Record<"eur" | "usd" | "cad" | "gbp", number>>
+            Partial<Record<FiatPriceKey, number>>
           >;
           updatedAt?: string;
         };
@@ -486,11 +490,7 @@ export default function AccountPage() {
     if (!primaryFiat || visibleCrypto.length === 0) {
       return primaryFiat ? balances[primaryFiat.field] : 0;
     }
-    const currencyKey = primaryFiat.code.toLowerCase() as
-      | "eur"
-      | "usd"
-      | "cad"
-      | "gbp";
+    const currencyKey = primaryFiat.code.toLowerCase() as FiatPriceKey;
     const total = visibleCrypto.reduce((sum, asset) => {
       const amount = balances[asset.field];
       const unit = livePrices[asset.id]?.[currencyKey] ?? 0;

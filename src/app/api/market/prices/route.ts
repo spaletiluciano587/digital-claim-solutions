@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
-import { CRYPTO_BALANCE_ASSETS } from "@/lib/account-balances";
+import {
+  CRYPTO_BALANCE_ASSETS,
+  FIAT_PRICE_KEYS,
+  type FiatPriceKey,
+} from "@/lib/account-balances";
 
-type VsCurrency = "eur" | "usd" | "cad" | "gbp";
+type VsCurrency = FiatPriceKey;
 
 type PriceMap = Record<string, Partial<Record<VsCurrency, number>>>;
 
@@ -17,7 +21,7 @@ const cache: {
 async function fetchLivePrices(): Promise<PriceMap> {
   const ids = CRYPTO_BALANCE_ASSETS.map((asset) => asset.id).join(",");
   const res = await fetch(
-    `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=eur,usd,cad,gbp`,
+    `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=${FIAT_PRICE_KEYS.join(",")}`,
     {
       cache: "no-store",
       headers: { Accept: "application/json" },

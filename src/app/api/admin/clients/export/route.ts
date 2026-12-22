@@ -89,7 +89,7 @@ export async function GET(req: NextRequest) {
             c.signup_intent, c.case_details_completed,
             c.case_amount_lost, c.case_approximate_dates, c.case_company_names,
             c.case_person_names, c.case_bank_names, c.case_crypto_exchanges,
-            d.amount_eur, d.amount_usd, d.amount_cad, d.amount_gbp,
+            d.amount_eur, d.amount_usd, d.amount_cad, d.amount_gbp, d.amount_aud,
             d.amount_btc, d.amount_eth, d.amount_usdt, d.amount_sol,
             d.asset_id, d.asset_symbol, d.amount, d.wallet_address, d.client_note
      from clients c
@@ -129,6 +129,7 @@ export async function GET(req: NextRequest) {
     { header: "USD", key: "amountUsd", width: 12 },
     { header: "CAD", key: "amountCad", width: 12 },
     { header: "GBP", key: "amountGbp", width: 12 },
+    { header: "AUD", key: "amountAud", width: 12 },
     { header: "BTC", key: "amountBtc", width: 14 },
     { header: "ETH", key: "amountEth", width: 14 },
     { header: "USDT", key: "amountUsdt", width: 14 },
@@ -180,6 +181,7 @@ export async function GET(req: NextRequest) {
       amountUsd: balances.amountUsd || "",
       amountCad: balances.amountCad || "",
       amountGbp: balances.amountGbp || "",
+      amountAud: balances.amountAud || "",
       amountBtc: balances.amountBtc || "",
       amountEth: balances.amountEth || "",
       amountUsdt: balances.amountUsdt || "",

@@ -80,7 +80,7 @@ async function loadClient(id: string) {
 
 async function loadBalances(clientId: string) {
   const rows = await sql<AccountDetailsRow>(
-    `select amount_eur, amount_usd, amount_cad, amount_gbp,
+    `select amount_eur, amount_usd, amount_cad, amount_gbp, amount_aud,
             amount_btc, amount_eth, amount_usdt, amount_sol,
             asset_id, asset_symbol, amount, wallet_address, client_note
      from client_account_details
@@ -156,6 +156,8 @@ export async function PATCH(
   if (!cad.ok) return NextResponse.json({ error: cad.error }, { status: 400 });
   const gbp = parseNonNegativeNumber(payload.amountGbp, "GBP amount");
   if (!gbp.ok) return NextResponse.json({ error: gbp.error }, { status: 400 });
+  const aud = parseNonNegativeNumber(payload.amountAud, "AUD amount");
+  if (!aud.ok) return NextResponse.json({ error: aud.error }, { status: 400 });
   const btc = parseNonNegativeNumber(payload.amountBtc, "BTC amount", 21_000_000);
   if (!btc.ok) return NextResponse.json({ error: btc.error }, { status: 400 });
   const eth = parseNonNegativeNumber(payload.amountEth, "ETH amount");
@@ -191,6 +193,7 @@ export async function PATCH(
     amountUsd: usd.value,
     amountCad: cad.value,
     amountGbp: gbp.value,
+    amountAud: aud.value,
     amountBtc: btc.value,
     amountEth: eth.value,
     amountUsdt: usdt.value,
@@ -204,19 +207,20 @@ export async function PATCH(
 
   await sql(
     `insert into client_account_details (
-       client_id, amount_eur, amount_usd, amount_cad, amount_gbp,
+       client_id, amount_eur, amount_usd, amount_cad, amount_gbp, amount_aud,
        amount_btc, amount_eth, amount_usdt, amount_sol,
        asset_id, asset_symbol, amount, wallet_address, client_note, updated_at
      ) values (
-       $1, $2, $3, $4, $5,
-       $6, $7, $8, $9,
-       $10, $11, $12, $13, $14, now()
+       $1, $2, $3, $4, $5, $6,
+       $7, $8, $9, $10,
+       $11, $12, $13, $14, $15, now()
      )
      on conflict (client_id) do update set
        amount_eur = excluded.amount_eur,
        amount_usd = excluded.amount_usd,
        amount_cad = excluded.amount_cad,
        amount_gbp = excluded.amount_gbp,
+       amount_aud = excluded.amount_aud,
        amount_btc = excluded.amount_btc,
        amount_eth = excluded.amount_eth,
        amount_usdt = excluded.amount_usdt,
@@ -233,6 +237,7 @@ export async function PATCH(
       balances.amountUsd,
       balances.amountCad,
       balances.amountGbp,
+      balances.amountAud,
       balances.amountBtc,
       balances.amountEth,
       balances.amountUsdt,

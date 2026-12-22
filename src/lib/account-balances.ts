@@ -3,7 +3,12 @@ export const FIAT_CURRENCIES = [
   { code: "USD", label: "US Dollar", field: "amountUsd" },
   { code: "CAD", label: "Canadian Dollar", field: "amountCad" },
   { code: "GBP", label: "British Pound", field: "amountGbp" },
+  { code: "AUD", label: "Australian Dollar", field: "amountAud" },
 ] as const;
+
+export type FiatPriceKey = "eur" | "usd" | "cad" | "gbp" | "aud";
+
+export const FIAT_PRICE_KEYS = ["eur", "usd", "cad", "gbp", "aud"] as const;
 
 export const CRYPTO_BALANCE_ASSETS = [
   { id: "bitcoin", symbol: "BTC", label: "Bitcoin", field: "amountBtc" },
@@ -20,6 +25,7 @@ export interface AccountBalances {
   amountUsd: number;
   amountCad: number;
   amountGbp: number;
+  amountAud: number;
   amountBtc: number;
   amountEth: number;
   amountUsdt: number;
@@ -33,6 +39,7 @@ export const EMPTY_BALANCES: AccountBalances = {
   amountUsd: 0,
   amountCad: 0,
   amountGbp: 0,
+  amountAud: 0,
   amountBtc: 0,
   amountEth: 0,
   amountUsdt: 0,
@@ -46,6 +53,7 @@ export interface AccountDetailsRow {
   amount_usd?: string | number | null;
   amount_cad?: string | number | null;
   amount_gbp?: string | number | null;
+  amount_aud?: string | number | null;
   amount_btc?: string | number | null;
   amount_eth?: string | number | null;
   amount_usdt?: string | number | null;
@@ -71,6 +79,7 @@ export function mapDetailsRow(row?: AccountDetailsRow | null): AccountBalances {
     amountUsd: toAmount(row.amount_usd),
     amountCad: toAmount(row.amount_cad),
     amountGbp: toAmount(row.amount_gbp),
+    amountAud: toAmount(row.amount_aud),
     amountBtc: toAmount(row.amount_btc),
     amountEth: toAmount(row.amount_eth),
     amountUsdt: toAmount(row.amount_usdt),
@@ -141,6 +150,7 @@ export function hasAnyBalance(balances: AccountBalances): boolean {
     balances.amountUsd > 0 ||
     balances.amountCad > 0 ||
     balances.amountGbp > 0 ||
+    balances.amountAud > 0 ||
     balances.amountBtc > 0 ||
     balances.amountEth > 0 ||
     balances.amountUsdt > 0 ||

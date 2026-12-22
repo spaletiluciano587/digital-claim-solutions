@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   }
 
   const detailRows = await sql<AccountDetailsRow>(
-    `select amount_eur, amount_usd, amount_cad, amount_gbp,
+    `select amount_eur, amount_usd, amount_cad, amount_gbp, amount_aud,
             amount_btc, amount_eth, amount_usdt, amount_sol,
             asset_id, asset_symbol, amount, wallet_address, client_note
      from client_account_details

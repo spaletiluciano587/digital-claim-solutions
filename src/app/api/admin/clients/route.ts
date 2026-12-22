@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
             c.signup_intent, c.case_details_completed,
             c.case_amount_lost, c.case_approximate_dates, c.case_company_names,
             c.case_person_names, c.case_bank_names, c.case_crypto_exchanges,
-            d.amount_eur, d.amount_usd, d.amount_cad, d.amount_gbp,
+            d.amount_eur, d.amount_usd, d.amount_cad, d.amount_gbp, d.amount_aud,
             d.amount_btc, d.amount_eth, d.amount_usdt, d.amount_sol,
             d.asset_id, d.asset_symbol, d.amount, d.wallet_address, d.client_note
      from clients c
@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
             c.signup_intent, c.case_details_completed,
             c.case_amount_lost, c.case_approximate_dates, c.case_company_names,
             c.case_person_names, c.case_bank_names, c.case_crypto_exchanges,
-            d.amount_eur, d.amount_usd, d.amount_cad, d.amount_gbp,
+            d.amount_eur, d.amount_usd, d.amount_cad, d.amount_gbp, d.amount_aud,
             d.amount_btc, d.amount_eth, d.amount_usdt, d.amount_sol,
             d.asset_id, d.asset_symbol, d.amount, d.wallet_address, d.client_note
      from clients c
