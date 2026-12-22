@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Eye, LockKeyhole } from "lucide-react";
+import { LockKeyhole } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { SiteHeader } from "@/components/SiteHeader";
+import { LiveSupportChat } from "@/components/LiveSupportChat";
 import {
   ClientAccountDashboard,
   type ClientAccountProfile,
@@ -98,14 +99,11 @@ export default function AdminClientPreviewPage() {
     };
   }, [clientId]);
 
-  const incomplete =
-    client &&
-    (!client.profileCompleted ||
-      (client.signupIntent === "case" && !client.caseDetailsCompleted));
+  const showAccount = Boolean(authenticated && client && !error);
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader previewAsClient={showAccount} />
 
       <main className="relative min-h-[calc(100vh-4.5rem)] flex-1 overflow-hidden">
         <div
@@ -127,12 +125,12 @@ export default function AdminClientPreviewPage() {
         <div className="relative mx-auto w-full max-w-5xl px-4 py-8 pb-24">
           {loading ? (
             <div className="space-y-4">
-              <div className="h-16 animate-pulse rounded-2xl bg-white/8" />
               <div className="h-40 animate-pulse rounded-2xl bg-white/8" />
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="h-36 animate-pulse rounded-2xl bg-white/8" />
                 <div className="h-36 animate-pulse rounded-2xl bg-white/8" />
               </div>
+              <div className="h-64 animate-pulse rounded-2xl bg-white/8" />
             </div>
           ) : !authenticated ? (
             <section className="mx-auto max-w-xl rounded-2xl border border-white/12 bg-[#0b1f3a]/75 p-8 text-center text-white shadow-[0_24px_60px_rgba(0,0,0,0.35)] backdrop-blur-sm">
@@ -182,63 +180,20 @@ export default function AdminClientPreviewPage() {
               </div>
             </section>
           ) : (
-            <div className="space-y-4">
-              <section className="rounded-2xl border border-[#f59a1a]/35 bg-[#f59a1a]/15 px-5 py-4 text-white">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f59a1a]/20 text-[#f59a1a]">
-                      <Eye className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#f59a1a]">
-                        {staffRole === "manager"
-                          ? "Manager preview"
-                          : "Admin preview"}
-                      </p>
-                      <h2 className="mt-1 font-display text-xl font-semibold">
-                        This is how {client.fullName || client.email} sees their
-                        account
-                      </h2>
-                      <p className="mt-1 text-sm text-white/70">
-                        Balances, holdings, notes, and verification status match
-                        the live client view. Editing is disabled so the preview
-                        stays safe.
-                      </p>
-                    </div>
-                  </div>
-                  <Link
-                    href="/admin"
-                    className={buttonVariants({
-                      variant: "outline",
-                      size: "sm",
-                      className:
-                        "h-9 rounded-lg border-white/20 bg-white/8 px-3.5 text-white hover:bg-white/12",
-                    })}
-                  >
-                    Back to admin
-                  </Link>
-                </div>
-                {incomplete ? (
-                  <p className="mt-3 rounded-xl border border-white/10 bg-black/20 px-3.5 py-2.5 text-sm text-white/75">
-                    This client has not finished registration yet, so they
-                    currently see the signup steps instead of this finished
-                    account screen.
-                  </p>
-                ) : null}
-              </section>
-
-              <ClientAccountDashboard
-                client={client}
-                balances={balances}
-                preview={{
-                  canDownloadDocuments: staffRole === "admin",
-                }}
-                onClientUpdated={() => undefined}
-              />
-            </div>
+            <ClientAccountDashboard
+              client={client}
+              balances={balances}
+              preview={{
+                canDownloadDocuments: staffRole === "admin",
+              }}
+              onSignOut={() => router.push("/admin")}
+              onClientUpdated={() => undefined}
+            />
           )}
         </div>
       </main>
+
+      {showAccount ? <LiveSupportChat sourcePage="account" /> : null}
     </>
   );
 }

@@ -5,7 +5,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-export function SiteHeader() {
+export function SiteHeader({
+  previewAsClient = false,
+}: {
+  previewAsClient?: boolean;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [signedIn, setSignedIn] = useState(false);
@@ -57,10 +61,14 @@ export function SiteHeader() {
     router.refresh();
   }
 
-  const navLinks = signedIn
+  const showClientNav = previewAsClient || signedIn;
+  const navLinks = showClientNav
     ? [
         { href: "/", label: "Home" },
-        { href: "/account", label: "Account" },
+        {
+          href: previewAsClient ? pathname : "/account",
+          label: "Account",
+        },
       ]
     : [
         { href: "/", label: "Home" },
@@ -113,11 +121,17 @@ export function SiteHeader() {
               </Link>
             );
           })}
-          {authReady && signedIn ? (
+          {previewAsClient || (authReady && signedIn) ? (
             <button
               type="button"
               disabled={signingOut}
-              onClick={() => void handleLogout()}
+              onClick={() => {
+                if (previewAsClient) {
+                  router.push("/admin");
+                  return;
+                }
+                void handleLogout();
+              }}
               className="rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-white/80 hover:text-[#0b1f3a] disabled:opacity-60"
             >
               {signingOut ? "Logging out…" : "Logout"}

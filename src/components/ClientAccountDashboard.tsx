@@ -433,8 +433,20 @@ export function ClientAccountDashboard({
             Welcome, {client.fullName || client.email}
           </h1>
         </div>
-        {isPreview ? null : (
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {isPreview ? (
+            <span
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className:
+                  "h-9 rounded-lg border-white/20 bg-white/8 px-3.5 text-white",
+              })}
+            >
+              <Pencil className="mr-1.5 h-3.5 w-3.5" />
+              Edit details
+            </span>
+          ) : (
             <Link
               href="/onboarding"
               className={buttonVariants({
@@ -447,19 +459,19 @@ export function ClientAccountDashboard({
               <Pencil className="mr-1.5 h-3.5 w-3.5" />
               Edit details
             </Link>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={signingOut}
-              onClick={() => onSignOut?.()}
-              className="h-9 rounded-lg border-white/20 bg-white/8 px-3.5 text-white hover:bg-white/12"
-            >
-              <LogOut className="mr-1.5 h-3.5 w-3.5" />
-              {signingOut ? "Signing out..." : "Sign out"}
-            </Button>
-          </div>
-        )}
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={signingOut}
+            onClick={() => onSignOut?.()}
+            className="h-9 rounded-lg border-white/20 bg-white/8 px-3.5 text-white hover:bg-white/12"
+          >
+            <LogOut className="mr-1.5 h-3.5 w-3.5" />
+            {signingOut ? "Signing out..." : "Sign out"}
+          </Button>
+        </div>
       </div>
 
       <section className="overflow-hidden rounded-2xl border border-white/12 bg-[radial-gradient(circle_at_top_right,rgba(245,154,26,0.28),transparent_42%),linear-gradient(135deg,#06101f,#0b1f3a_48%,#153563)] p-6 text-white shadow-[0_20px_50px_rgba(0,0,0,0.35)] sm:p-7">
@@ -696,19 +708,13 @@ export function ClientAccountDashboard({
             </p>
           </div>
         </div>
-        {isPreview ? (
-          <span className="rounded-xl border border-white/15 bg-white/8 px-4 py-2 text-sm text-white/70">
-            Support chat appears here for the client
-          </span>
-        ) : (
-          <Button
-            type="button"
-            onClick={openLiveSupportChat}
-            className="h-10 rounded-xl bg-[#f59a1a] px-4 text-sm font-semibold text-[#1a1205] hover:bg-[#e58e12]"
-          >
-            Chat with human support
-          </Button>
-        )}
+        <Button
+          type="button"
+          onClick={isPreview ? undefined : openLiveSupportChat}
+          className="h-10 rounded-xl bg-[#f59a1a] px-4 text-sm font-semibold text-[#1a1205] hover:bg-[#e58e12]"
+        >
+          Chat with human support
+        </Button>
       </section>
 
       {balances.clientNote ? (

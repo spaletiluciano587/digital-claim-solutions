@@ -274,12 +274,6 @@ export function AccountSettingsPanel({
           <h2 className="mt-1 font-display text-2xl font-semibold text-white">
             Security, profile & verification
           </h2>
-          {isPreview ? (
-            <p className="mt-1 text-sm text-white/55">
-              Preview of the client account. Editing, password changes, and
-              uploads stay disabled here.
-            </p>
-          ) : null}
         </div>
         <span
           className={
@@ -386,15 +380,13 @@ export function AccountSettingsPanel({
           {profileNotice ? (
             <p className="mt-3 text-sm text-emerald-300">{profileNotice}</p>
           ) : null}
-          {isPreview ? null : (
-            <Button
-              type="submit"
-              disabled={savingProfile}
-              className="mt-4 h-10 bg-[#f59a1a] text-[#1a1205] hover:bg-[#e58e12]"
-            >
-              {savingProfile ? "Saving…" : "Save personal information"}
-            </Button>
-          )}
+          <Button
+            type="submit"
+            disabled={savingProfile || isPreview}
+            className="mt-4 h-10 bg-[#f59a1a] text-[#1a1205] hover:bg-[#e58e12]"
+          >
+            {savingProfile ? "Saving…" : "Save personal information"}
+          </Button>
         </form>
 
         <form
@@ -448,19 +440,13 @@ export function AccountSettingsPanel({
           {passwordNotice ? (
             <p className="mt-3 text-sm text-emerald-300">{passwordNotice}</p>
           ) : null}
-          {isPreview ? (
-            <p className="mt-4 text-sm text-white/50">
-              Password changes stay disabled during preview.
-            </p>
-          ) : (
-            <Button
-              type="submit"
-              disabled={savingPassword}
-              className="mt-4 h-10 bg-[#f59a1a] text-[#1a1205] hover:bg-[#e58e12]"
-            >
-              {savingPassword ? "Updating…" : "Update password"}
-            </Button>
-          )}
+          <Button
+            type="submit"
+            disabled={savingPassword || isPreview}
+            className="mt-4 h-10 bg-[#f59a1a] text-[#1a1205] hover:bg-[#e58e12]"
+          >
+            {savingPassword ? "Updating…" : "Update password"}
+          </Button>
         </form>
       </div>
 
@@ -475,45 +461,43 @@ export function AccountSettingsPanel({
           Upload a government-issued ID (driver license or national ID).
         </p>
 
-        {isPreview ? null : (
-          <>
-            <label className="mt-4 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-white/20 bg-black/20 px-4 py-5 text-sm">
-              <span className="inline-flex items-center gap-2 font-medium text-white">
-                <FileUp className="h-4 w-4 text-[#f59a1a]" />
-                Upload government ID (PDF or image)
-              </span>
-              <input
-                type="file"
-                accept=".pdf,image/*"
-                className="text-sm text-white/70 file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-white"
-                disabled={uploadingId}
-                onChange={(e) => {
-                  const file = e.target.files?.[0] ?? null;
-                  void handleUpload("government_id", file);
-                  e.currentTarget.value = "";
-                }}
-              />
-            </label>
+        <label className="mt-4 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-white/20 bg-black/20 px-4 py-5 text-sm">
+          <span className="inline-flex items-center gap-2 font-medium text-white">
+            <FileUp className="h-4 w-4 text-[#f59a1a]" />
+            Upload government ID (PDF or image)
+          </span>
+          <input
+            type="file"
+            accept=".pdf,image/*"
+            className="text-sm text-white/70 file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-white"
+            disabled={uploadingId || isPreview}
+            onChange={(e) => {
+              if (isPreview) return;
+              const file = e.target.files?.[0] ?? null;
+              void handleUpload("government_id", file);
+              e.currentTarget.value = "";
+            }}
+          />
+        </label>
 
-            <label className="mt-3 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-white/20 bg-black/20 px-4 py-5 text-sm">
-              <span className="inline-flex items-center gap-2 font-medium text-white">
-                <FileUp className="h-4 w-4 text-[#f59a1a]" />
-                Upload additional documentation (PDF, image, Excel, Word)
-              </span>
-              <input
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.xls,.xlsx,.doc,.docx,image/*,application/pdf"
-                className="text-sm text-white/70 file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-white"
-                disabled={uploadingExtra}
-                onChange={(e) => {
-                  const file = e.target.files?.[0] ?? null;
-                  void handleUpload("additional", file);
-                  e.currentTarget.value = "";
-                }}
-              />
-            </label>
-          </>
-        )}
+        <label className="mt-3 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-white/20 bg-black/20 px-4 py-5 text-sm">
+          <span className="inline-flex items-center gap-2 font-medium text-white">
+            <FileUp className="h-4 w-4 text-[#f59a1a]" />
+            Upload additional documentation (PDF, image, Excel, Word)
+          </span>
+          <input
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.xls,.xlsx,.doc,.docx,image/*,application/pdf"
+            className="text-sm text-white/70 file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-white"
+            disabled={uploadingExtra || isPreview}
+            onChange={(e) => {
+              if (isPreview) return;
+              const file = e.target.files?.[0] ?? null;
+              void handleUpload("additional", file);
+              e.currentTarget.value = "";
+            }}
+          />
+        </label>
 
         {docsError ? (
           <p className="mt-3 text-sm text-red-300">{docsError}</p>
