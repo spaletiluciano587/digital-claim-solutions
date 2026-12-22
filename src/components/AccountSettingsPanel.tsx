@@ -50,10 +50,16 @@ function statusLabel(status: VerificationStatus) {
 export function AccountSettingsPanel({
   client,
   onClientUpdated,
+  preview,
 }: {
   client: ClientProfile;
   onClientUpdated: (next: Partial<ClientProfile>) => void;
+  preview?: {
+    clientId: string;
+    canDownloadDocuments: boolean;
+  };
 }) {
+  const isPreview = Boolean(preview);
   const [firstName, setFirstName] = useState(client.firstName);
   const [middleName, setMiddleName] = useState(client.middleName);
   const [lastName, setLastName] = useState(client.lastName);
@@ -82,7 +88,10 @@ export function AccountSettingsPanel({
   async function loadDocuments() {
     setDocsError("");
     try {
-      const res = await fetch("/api/account/documents", { cache: "no-store" });
+      const url = preview
+        ? `/api/admin/clients/${preview.clientId}/documents`
+        : "/api/account/documents";
+      const res = await fetch(url, { cache: "no-store" });
       const data = (await res.json()) as {
         documents?: DocumentItem[];
         verificationStatus?: VerificationStatus;
@@ -104,7 +113,13 @@ export function AccountSettingsPanel({
 
   useEffect(() => {
     void loadDocuments();
-  }, []);
+  }, [preview?.clientId]);
+
+  function documentHref(docId: string) {
+    if (!preview) return `/api/account/documents/${docId}`;
+    if (preview.canDownloadDocuments) return `/api/admin/documents/${docId}`;
+    return "";
+  }
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -259,6 +274,12 @@ export function AccountSettingsPanel({
           <h2 className="mt-1 font-display text-2xl font-semibold text-white">
             Security, profile & verification
           </h2>
+          {isPreview ? (
+            <p className="mt-1 text-sm text-white/55">
+              Preview of the client account. Editing, password changes, and
+              uploads stay disabled here.
+            </p>
+          ) : null}
         </div>
         <span
           className={
@@ -280,7 +301,7 @@ export function AccountSettingsPanel({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <form
-          onSubmit={handleSaveProfile}
+          onSubmit={isPreview ? (e) => e.preventDefault() : handleSaveProfile}
           className="rounded-xl border border-white/10 bg-white/5 p-4"
         >
           <div className="mb-3 flex items-center gap-2">
@@ -296,6 +317,7 @@ export function AccountSettingsPanel({
                 required
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
+                disabled={isPreview}
                 className={fieldClass}
               />
             </label>
@@ -304,6 +326,7 @@ export function AccountSettingsPanel({
               <Input
                 value={middleName}
                 onChange={(e) => setMiddleName(e.target.value)}
+                disabled={isPreview}
                 className={fieldClass}
               />
             </label>
@@ -313,6 +336,7 @@ export function AccountSettingsPanel({
                 required
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
+                disabled={isPreview}
                 className={fieldClass}
               />
             </label>
@@ -321,6 +345,7 @@ export function AccountSettingsPanel({
               <Input
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
+                disabled={isPreview}
                 className={fieldClass}
               />
             </label>
@@ -330,7 +355,8 @@ export function AccountSettingsPanel({
                 required
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
-                className="h-10 rounded-lg border border-white/15 bg-[#0b1f3a] px-3 text-sm text-white"
+                disabled={isPreview}
+                className="h-10 rounded-lg border border-white/15 bg-[#0b1f3a] px-3 text-sm text-white disabled:opacity-60"
               >
                 <option value="">Select country</option>
                 {COUNTRIES.map((c) => (
@@ -349,6 +375,7 @@ export function AccountSettingsPanel({
                 max={120}
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
+                disabled={isPreview}
                 className={fieldClass}
               />
             </label>
@@ -359,17 +386,19 @@ export function AccountSettingsPanel({
           {profileNotice ? (
             <p className="mt-3 text-sm text-emerald-300">{profileNotice}</p>
           ) : null}
-          <Button
-            type="submit"
-            disabled={savingProfile}
-            className="mt-4 h-10 bg-[#f59a1a] text-[#1a1205] hover:bg-[#e58e12]"
-          >
-            {savingProfile ? "Saving…" : "Save personal information"}
-          </Button>
+          {isPreview ? null : (
+            <Button
+              type="submit"
+              disabled={savingProfile}
+              className="mt-4 h-10 bg-[#f59a1a] text-[#1a1205] hover:bg-[#e58e12]"
+            >
+              {savingProfile ? "Saving…" : "Save personal information"}
+            </Button>
+          )}
         </form>
 
         <form
-          onSubmit={handleChangePassword}
+          onSubmit={isPreview ? (e) => e.preventDefault() : handleChangePassword}
           className="rounded-xl border border-white/10 bg-white/5 p-4"
         >
           <div className="mb-3 flex items-center gap-2">
@@ -383,9 +412,10 @@ export function AccountSettingsPanel({
               Current password
               <Input
                 type="password"
-                required
+                required={!isPreview}
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
+                disabled={isPreview}
                 className={fieldClass}
               />
             </label>
@@ -393,9 +423,10 @@ export function AccountSettingsPanel({
               New password
               <Input
                 type="password"
-                required
+                required={!isPreview}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
+                disabled={isPreview}
                 className={fieldClass}
               />
             </label>
@@ -403,9 +434,10 @@ export function AccountSettingsPanel({
               Confirm new password
               <Input
                 type="password"
-                required
+                required={!isPreview}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
+                disabled={isPreview}
                 className={fieldClass}
               />
             </label>
@@ -416,13 +448,19 @@ export function AccountSettingsPanel({
           {passwordNotice ? (
             <p className="mt-3 text-sm text-emerald-300">{passwordNotice}</p>
           ) : null}
-          <Button
-            type="submit"
-            disabled={savingPassword}
-            className="mt-4 h-10 bg-[#f59a1a] text-[#1a1205] hover:bg-[#e58e12]"
-          >
-            {savingPassword ? "Updating…" : "Update password"}
-          </Button>
+          {isPreview ? (
+            <p className="mt-4 text-sm text-white/50">
+              Password changes stay disabled during preview.
+            </p>
+          ) : (
+            <Button
+              type="submit"
+              disabled={savingPassword}
+              className="mt-4 h-10 bg-[#f59a1a] text-[#1a1205] hover:bg-[#e58e12]"
+            >
+              {savingPassword ? "Updating…" : "Update password"}
+            </Button>
+          )}
         </form>
       </div>
 
@@ -437,41 +475,45 @@ export function AccountSettingsPanel({
           Upload a government-issued ID (driver license or national ID).
         </p>
 
-        <label className="mt-4 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-white/20 bg-black/20 px-4 py-5 text-sm">
-          <span className="inline-flex items-center gap-2 font-medium text-white">
-            <FileUp className="h-4 w-4 text-[#f59a1a]" />
-            Upload government ID (PDF or image)
-          </span>
-          <input
-            type="file"
-            accept=".pdf,image/*"
-            className="text-sm text-white/70 file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-white"
-            disabled={uploadingId}
-            onChange={(e) => {
-              const file = e.target.files?.[0] ?? null;
-              void handleUpload("government_id", file);
-              e.currentTarget.value = "";
-            }}
-          />
-        </label>
+        {isPreview ? null : (
+          <>
+            <label className="mt-4 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-white/20 bg-black/20 px-4 py-5 text-sm">
+              <span className="inline-flex items-center gap-2 font-medium text-white">
+                <FileUp className="h-4 w-4 text-[#f59a1a]" />
+                Upload government ID (PDF or image)
+              </span>
+              <input
+                type="file"
+                accept=".pdf,image/*"
+                className="text-sm text-white/70 file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-white"
+                disabled={uploadingId}
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null;
+                  void handleUpload("government_id", file);
+                  e.currentTarget.value = "";
+                }}
+              />
+            </label>
 
-        <label className="mt-3 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-white/20 bg-black/20 px-4 py-5 text-sm">
-          <span className="inline-flex items-center gap-2 font-medium text-white">
-            <FileUp className="h-4 w-4 text-[#f59a1a]" />
-            Upload additional documentation (PDF, image, Excel, Word)
-          </span>
-          <input
-            type="file"
-            accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.xls,.xlsx,.doc,.docx,image/*,application/pdf"
-            className="text-sm text-white/70 file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-white"
-            disabled={uploadingExtra}
-            onChange={(e) => {
-              const file = e.target.files?.[0] ?? null;
-              void handleUpload("additional", file);
-              e.currentTarget.value = "";
-            }}
-          />
-        </label>
+            <label className="mt-3 flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-white/20 bg-black/20 px-4 py-5 text-sm">
+              <span className="inline-flex items-center gap-2 font-medium text-white">
+                <FileUp className="h-4 w-4 text-[#f59a1a]" />
+                Upload additional documentation (PDF, image, Excel, Word)
+              </span>
+              <input
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.xls,.xlsx,.doc,.docx,image/*,application/pdf"
+                className="text-sm text-white/70 file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-white"
+                disabled={uploadingExtra}
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null;
+                  void handleUpload("additional", file);
+                  e.currentTarget.value = "";
+                }}
+              />
+            </label>
+          </>
+        )}
 
         {docsError ? (
           <p className="mt-3 text-sm text-red-300">{docsError}</p>
@@ -489,22 +531,29 @@ export function AccountSettingsPanel({
               {idDocs.length === 0 ? (
                 <li className="text-sm text-white/45">No ID uploaded yet.</li>
               ) : (
-                idDocs.map((doc) => (
-                  <li
-                    key={doc.id}
-                    className="rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-sm"
-                  >
-                    <a
-                      href={`/api/account/documents/${doc.id}`}
-                      className="font-medium text-[#f59a1a] underline-offset-2 hover:underline"
+                idDocs.map((doc) => {
+                  const href = documentHref(doc.id);
+                  return (
+                    <li
+                      key={doc.id}
+                      className="rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-sm"
                     >
-                      {doc.fileName}
-                    </a>
-                    <p className="text-xs text-white/45">
-                      {formatBytes(doc.fileSize)}
-                    </p>
-                  </li>
-                ))
+                      {href ? (
+                        <a
+                          href={href}
+                          className="font-medium text-[#f59a1a] underline-offset-2 hover:underline"
+                        >
+                          {doc.fileName}
+                        </a>
+                      ) : (
+                        <p className="font-medium text-white">{doc.fileName}</p>
+                      )}
+                      <p className="text-xs text-white/45">
+                        {formatBytes(doc.fileSize)}
+                      </p>
+                    </li>
+                  );
+                })
               )}
             </ul>
           </div>
@@ -518,22 +567,29 @@ export function AccountSettingsPanel({
                   No additional files uploaded.
                 </li>
               ) : (
-                extraDocs.map((doc) => (
-                  <li
-                    key={doc.id}
-                    className="rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-sm"
-                  >
-                    <a
-                      href={`/api/account/documents/${doc.id}`}
-                      className="font-medium text-[#f59a1a] underline-offset-2 hover:underline"
+                extraDocs.map((doc) => {
+                  const href = documentHref(doc.id);
+                  return (
+                    <li
+                      key={doc.id}
+                      className="rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-sm"
                     >
-                      {doc.fileName}
-                    </a>
-                    <p className="text-xs text-white/45">
-                      {formatBytes(doc.fileSize)}
-                    </p>
-                  </li>
-                ))
+                      {href ? (
+                        <a
+                          href={href}
+                          className="font-medium text-[#f59a1a] underline-offset-2 hover:underline"
+                        >
+                          {doc.fileName}
+                        </a>
+                      ) : (
+                        <p className="font-medium text-white">{doc.fileName}</p>
+                      )}
+                      <p className="text-xs text-white/45">
+                        {formatBytes(doc.fileSize)}
+                      </p>
+                    </li>
+                  );
+                })
               )}
             </ul>
           </div>

@@ -1,16 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   BadgeCheck,
   Download,
+  Eye,
   FileText,
   LockKeyhole,
   MessageSquareReply,
   Save,
   Users,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -645,7 +647,8 @@ export default function AdminPage() {
           <p className="mt-3 rounded-xl border border-[#f59a1a]/35 bg-[#f59a1a]/10 px-4 py-2.5 text-sm text-[#7a4a00]">
             Enter crypto amounts, choose EUR/USD/CAD/GBP/AUD, and save. Live market
             prices convert crypto to the selected fiat automatically. The client
-            only sees that one fiat currency plus their crypto.
+            only sees that one fiat currency plus their crypto. Use Preview
+            account to open the same screen the client sees.
           </p>
         </div>
 
@@ -748,48 +751,65 @@ export default function AdminPage() {
               {filteredRegisteredClients.map((client) => {
                 const selected = client.id === selectedId;
                 return (
-                  <button
+                  <div
                     key={client.id}
-                    type="button"
-                    onClick={() => handleSelectClient(client)}
                     className={`w-full rounded-xl border px-4 py-3 text-left transition ${
                       selected
                         ? "border-[#0b1f3a] bg-[#0b1f3a]/6 ring-1 ring-[#0b1f3a]/25"
                         : "border-border bg-background/40 hover:border-[#0b1f3a]/35 hover:bg-white"
                     }`}
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <p className="font-medium text-[#0b1f3a]">
-                          {client.fullName ||
-                            "Half registration (no name yet)"}
-                        </p>
-                        <p className="mt-0.5 text-sm text-muted-foreground">
-                          {client.email}
-                          {client.signupIntent === "case"
-                            ? " · Open case"
-                            : ""}
-                        </p>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectClient(client)}
+                      className="w-full text-left"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <p className="font-medium text-[#0b1f3a]">
+                            {client.fullName ||
+                              "Half registration (no name yet)"}
+                          </p>
+                          <p className="mt-0.5 text-sm text-muted-foreground">
+                            {client.email}
+                            {client.signupIntent === "case"
+                              ? " · Open case"
+                              : ""}
+                          </p>
+                        </div>
+                        <span
+                          className={
+                            client.profileCompleted
+                              ? "rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700"
+                              : "rounded-full bg-amber-500/12 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
+                          }
+                        >
+                          {client.profileCompleted
+                            ? "Full registration"
+                            : "Half registration"}
+                        </span>
                       </div>
-                      <span
-                        className={
-                          client.profileCompleted
-                            ? "rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700"
-                            : "rounded-full bg-amber-500/12 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
-                        }
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {balanceSummary(client.balances ?? EMPTY_BALANCES)}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Registered {formatRegisteredDate(client.createdAt)} UTC
+                      </p>
+                    </button>
+                    <div className="mt-3">
+                      <Link
+                        href={`/admin/preview/${client.id}`}
+                        className={buttonVariants({
+                          variant: "outline",
+                          size: "sm",
+                          className: "h-8 rounded-lg bg-white px-3",
+                        })}
                       >
-                        {client.profileCompleted
-                          ? "Full registration"
-                          : "Half registration"}
-                      </span>
+                        <Eye className="mr-1.5 h-3.5 w-3.5" />
+                        Preview client account
+                      </Link>
                     </div>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {balanceSummary(client.balances ?? EMPTY_BALANCES)}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Registered {formatRegisteredDate(client.createdAt)} UTC
-                    </p>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -843,6 +863,16 @@ export default function AdminPage() {
                   <p className="text-sm text-muted-foreground">
                     {selectedClient.email}
                   </p>
+                  <Link
+                    href={`/admin/preview/${selectedClient.id}`}
+                    className={buttonVariants({
+                      variant: "outline",
+                      className: "mt-3 h-10 rounded-lg bg-white px-3.5",
+                    })}
+                  >
+                    <Eye className="mr-1.5 h-4 w-4" />
+                    Preview client account
+                  </Link>
                 </div>
 
                 <div>

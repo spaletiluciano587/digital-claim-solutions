@@ -14,21 +14,28 @@ export function SiteHeader() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/account/me", { cache: "no-store" })
-      .then((res) => res.json() as Promise<{ authenticated?: boolean }>)
-      .then((data) => {
-        if (cancelled) return;
-        setSignedIn(Boolean(data.authenticated));
-        setAuthReady(true);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setSignedIn(false);
+
+    function loadAuth() {
+      fetch("/api/account/me", { cache: "no-store" })
+        .then((res) => res.json() as Promise<{ authenticated?: boolean }>)
+        .then((data) => {
+          if (cancelled) return;
+          setSignedIn(Boolean(data.authenticated));
           setAuthReady(true);
-        }
-      });
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setSignedIn(false);
+            setAuthReady(true);
+          }
+        });
+    }
+
+    loadAuth();
+    window.addEventListener("dcs:auth-changed", loadAuth);
     return () => {
       cancelled = true;
+      window.removeEventListener("dcs:auth-changed", loadAuth);
     };
   }, [pathname]);
 
@@ -45,6 +52,7 @@ export function SiteHeader() {
     }
     setSignedIn(false);
     setSigningOut(false);
+    window.dispatchEvent(new Event("dcs:auth-changed"));
     router.push("/");
     router.refresh();
   }

@@ -11,6 +11,7 @@ import {
   canStaffAccessClient,
   isStaffAuthenticated,
 } from "@/lib/admin-auth";
+import { normalizeSignupIntent } from "@/lib/case-details";
 import { sql } from "@/lib/db";
 import { verifySameOriginWrite } from "@/lib/security";
 
@@ -26,6 +27,8 @@ interface ClientRow {
   profile_completed: boolean;
   verification_status?: string | null;
   created_at: string | Date;
+  signup_intent?: string | null;
+  case_details_completed?: boolean | null;
 }
 
 function formatFullName(parts: {
@@ -59,6 +62,8 @@ function mapClient(row: ClientRow) {
       row.verification_status === "verified"
         ? row.verification_status
         : "unverified",
+    signupIntent: normalizeSignupIntent(row.signup_intent),
+    caseDetailsCompleted: Boolean(row.case_details_completed),
     createdAt:
       row.created_at instanceof Date
         ? row.created_at.toISOString()
@@ -69,7 +74,8 @@ function mapClient(row: ClientRow) {
 async function loadClient(id: string) {
   const clients = await sql<ClientRow>(
     `select id, email, first_name, middle_name, last_name, phone, country,
-            age, profile_completed, verification_status, created_at
+            age, profile_completed, verification_status, created_at,
+            signup_intent, case_details_completed
      from clients
      where id = $1
      limit 1`,
