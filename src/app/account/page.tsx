@@ -80,7 +80,7 @@ export default function AccountPage() {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader homeOnly={Boolean(client)} />
 
       <main className="relative min-h-[calc(100vh-4.5rem)] flex-1 overflow-hidden">
         <div

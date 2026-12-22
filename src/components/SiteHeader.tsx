@@ -7,8 +7,10 @@ import { useEffect, useState } from "react";
 
 export function SiteHeader({
   previewAsClient = false,
+  homeOnly = false,
 }: {
   previewAsClient?: boolean;
+  homeOnly?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -62,19 +64,21 @@ export function SiteHeader({
   }
 
   const showClientNav = previewAsClient || signedIn;
-  const navLinks = showClientNav
-    ? [
-        { href: "/", label: "Home" },
-        {
-          href: previewAsClient ? pathname : "/account",
-          label: "Account",
-        },
-      ]
-    : [
-        { href: "/", label: "Home" },
-        { href: "/login", label: "Sign in" },
-        { href: "/register", label: "Create account" },
-      ];
+  const navLinks = homeOnly || (!authReady && !previewAsClient)
+    ? [{ href: "/", label: "Home" }]
+    : showClientNav
+      ? [
+          { href: "/", label: "Home" },
+          {
+            href: previewAsClient ? pathname : "/account",
+            label: "Account",
+          },
+        ]
+      : [
+          { href: "/", label: "Home" },
+          { href: "/login", label: "Sign in" },
+          { href: "/register", label: "Create account" },
+        ];
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#8fb0d2]/75 bg-[#b7cce3]/95 backdrop-blur-md">
@@ -121,7 +125,7 @@ export function SiteHeader({
               </Link>
             );
           })}
-          {previewAsClient || (authReady && signedIn) ? (
+          {!homeOnly && (previewAsClient || (authReady && signedIn)) ? (
             <button
               type="button"
               disabled={signingOut}

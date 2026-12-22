@@ -103,7 +103,7 @@ export default function AdminClientPreviewPage() {
 
   return (
     <>
-      <SiteHeader previewAsClient={showAccount} />
+      <SiteHeader previewAsClient={showAccount} homeOnly={showAccount} />
 
       <main className="relative min-h-[calc(100vh-4.5rem)] flex-1 overflow-hidden">
         <div
