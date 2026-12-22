@@ -68,14 +68,6 @@ const RANGES = [
   { days: 90, label: "90D" },
 ] as const;
 
-const FALLBACK_FX_TO_EUR: Record<string, number> = {
-  EUR: 1,
-  USD: 0.92,
-  CAD: 0.67,
-  GBP: 1.17,
-  AUD: 0.6,
-};
-
 function downsample(points: PricePoint[], max = 85) {
   if (points.length <= max) return points;
   const step = (points.length - 1) / (max - 1);
@@ -103,10 +95,12 @@ function formatEur(value: number) {
 
 function PortfolioChartCard({
   balances,
-  fxToEur,
+  fiatValue,
+  currencyCode,
 }: {
   balances: AccountBalances;
-  fxToEur: Record<string, number>;
+  fiatValue: number;
+  currencyCode: string;
 }) {
   const gradId = useId().replace(/:/g, "");
   const [days, setDays] = useState<(typeof RANGES)[number]["days"]>(30);
@@ -116,16 +110,10 @@ function PortfolioChartCard({
     error: boolean;
   }>({ key: "", series: [], error: false });
 
-  const fiatEurNow =
-    balances.amountEur * (fxToEur.EUR ?? 1) +
-    balances.amountUsd * (fxToEur.USD ?? FALLBACK_FX_TO_EUR.USD) +
-    balances.amountCad * (fxToEur.CAD ?? FALLBACK_FX_TO_EUR.CAD) +
-    balances.amountGbp * (fxToEur.GBP ?? FALLBACK_FX_TO_EUR.GBP) +
-    balances.amountAud * (fxToEur.AUD ?? FALLBACK_FX_TO_EUR.AUD);
-
   const chartKey = [
     days,
-    fiatEurNow,
+    currencyCode,
+    fiatValue,
     balances.amountBtc,
     balances.amountEth,
     balances.amountUsdt,
@@ -138,13 +126,14 @@ function PortfolioChartCard({
       id: asset.id,
       amount: balances[asset.field],
     })).filter((asset) => asset.amount > 0);
+    const vsCurrency = currencyCode.toLowerCase() || "eur";
 
     async function load() {
       try {
         if (cryptoHoldings.length === 0) {
           setChartState({
             key: chartKey,
-            series: buildFlatSeries(days, fiatEurNow),
+            series: buildFlatSeries(days, fiatValue),
             error: false,
           });
           return;
@@ -152,7 +141,7 @@ function PortfolioChartCard({
 
         const seriesList = await Promise.all(
           cryptoHoldings.map(async (holding) => {
-            const url = `https://api.coingecko.com/api/v3/coins/${encodeURIComponent(holding.id)}/market_chart?vs_currency=eur&days=${days}`;
+            const url = `https://api.coingecko.com/api/v3/coins/${encodeURIComponent(holding.id)}/market_chart?vs_currency=${encodeURIComponent(vsCurrency)}&days=${days}`;
             const res = await fetch(url, { signal: controller.signal });
             if (!res.ok) throw new Error(String(res.status));
             const body = (await res.json()) as { prices?: [number, number][] };
@@ -175,7 +164,7 @@ function PortfolioChartCard({
             const sourceIdx = Math.round(ratio * (series.length - 1));
             return sum + (series[sourceIdx]?.price ?? 0);
           }, 0);
-          return { t: point.t, price: cryptoTotal + fiatEurNow };
+          return { t: point.t, price: cryptoTotal };
         });
 
         setChartState({ key: chartKey, series: combined, error: false });
@@ -193,8 +182,9 @@ function PortfolioChartCard({
     balances.amountUsdt,
     balances.amountSol,
     chartKey,
+    currencyCode,
     days,
-    fiatEurNow,
+    fiatValue,
   ]);
 
   const chartStatus: "loading" | "ready" | "error" =
@@ -210,7 +200,7 @@ function PortfolioChartCard({
   );
   const view = useMemo(() => downsample(series), [series]);
   const first = series[0]?.price ?? 0;
-  const last = series[series.length - 1]?.price ?? fiatEurNow;
+  const last = fiatValue;
   const change = first > 0 ? ((last - first) / first) * 100 : 0;
 
   const geometry = useMemo(() => {
@@ -243,13 +233,13 @@ function PortfolioChartCard({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/55">
-              Portfolio value (EUR)
+              Portfolio value ({currencyCode})
             </p>
             <p className="mt-1 font-display text-3xl font-bold tracking-tight">
-              {formatEur(last)}
+              {formatFiat(currencyCode, last)}
             </p>
             <p className="mt-1 text-sm text-white/65">
-              Fiat + crypto marked to euro for the selected range
+              Fiat balance for the selected range
             </p>
           </div>
           {chartStatus === "ready" && last > 0 ? (
@@ -310,8 +300,8 @@ function PortfolioChartCard({
                 role="img"
               >
                 <title>
-                  Portfolio value moved from {formatEur(first)} to{" "}
-                  {formatEur(last)} over {days} days.
+                  Portfolio value moved from {formatFiat(currencyCode, first)} to{" "}
+                  {formatFiat(currencyCode, last)} over {days} days.
                 </title>
                 <defs>
                   <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
@@ -355,7 +345,6 @@ export default function AccountPage() {
   const [loading, setLoading] = useState(true);
   const [client, setClient] = useState<ClientProfile | null>(null);
   const [balances, setBalances] = useState<AccountBalances>(EMPTY_BALANCES);
-  const [fxToEur, setFxToEur] = useState<Record<string, number>>(FALLBACK_FX_TO_EUR);
   const [livePrices, setLivePrices] = useState<
     Record<string, Partial<Record<FiatPriceKey, number>>>
   >({});
@@ -397,31 +386,6 @@ export default function AccountPage() {
       cancelled = true;
     };
   }, [router]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("https://api.frankfurter.app/latest?from=EUR&to=USD,CAD,GBP,AUD", {
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(String(res.status));
-        const body = (await res.json()) as {
-          rates?: Record<string, number>;
-        };
-        const rates = body.rates ?? {};
-        setFxToEur({
-          EUR: 1,
-          USD: rates.USD ? 1 / rates.USD : FALLBACK_FX_TO_EUR.USD,
-          CAD: rates.CAD ? 1 / rates.CAD : FALLBACK_FX_TO_EUR.CAD,
-          GBP: rates.GBP ? 1 / rates.GBP : FALLBACK_FX_TO_EUR.GBP,
-          AUD: rates.AUD ? 1 / rates.AUD : FALLBACK_FX_TO_EUR.AUD,
-        });
-      })
-      .catch(() => {
-        setFxToEur(FALLBACK_FX_TO_EUR);
-      });
-    return () => controller.abort();
-  }, []);
 
   useEffect(() => {
     if (!client) return;
@@ -744,7 +708,11 @@ export default function AccountPage() {
                 </section>
               ) : null}
 
-              <PortfolioChartCard balances={balances} fxToEur={fxToEur} />
+              <PortfolioChartCard
+                balances={balances}
+                fiatValue={liveFiatValue}
+                currencyCode={primaryFiat?.code ?? "EUR"}
+              />
 
               <AccountSettingsPanel
                 client={{
