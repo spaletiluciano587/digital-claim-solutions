@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
 import {
   Bitcoin,
@@ -9,14 +8,21 @@ import {
   Euro,
   Globe,
   Headset,
+  IdCard,
+  KeyRound,
+  LayoutDashboard,
   LogOut,
   Pencil,
   Phone,
+  Settings,
   User,
   Wallet,
 } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { AccountSettingsPanel } from "@/components/AccountSettingsPanel";
+import { Button } from "@/components/ui/button";
+import {
+  AccountSettingsPanel,
+  type AccountSettingsSection,
+} from "@/components/AccountSettingsPanel";
 import { openLiveSupportChat } from "@/components/LiveSupportChat";
 import {
   CRYPTO_BALANCE_ASSETS,
@@ -349,6 +355,9 @@ export function ClientAccountDashboard({
   >({});
   const [pricesUpdatedAt, setPricesUpdatedAt] = useState<string>("");
   const [copied, setCopied] = useState(false);
+  const [section, setSection] = useState<
+    "overview" | AccountSettingsSection | "details"
+  >("overview");
   const isPreview = Boolean(preview);
 
   useEffect(() => {
@@ -422,57 +431,73 @@ export function ClientAccountDashboard({
       }).format(new Date(pricesUpdatedAt))}`
     : "Live market value";
 
+  const navItems = [
+    { id: "overview" as const, label: "Account overview", icon: LayoutDashboard },
+    { id: "settings" as const, label: "Account settings", icon: Settings },
+    { id: "profile" as const, label: "Edit personal information", icon: Pencil },
+    { id: "password" as const, label: "Change password", icon: KeyRound },
+    { id: "details" as const, label: "Account details", icon: User },
+    { id: "verification" as const, label: "Verification", icon: IdCard },
+  ];
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#f59a1a]/90">
-            Client banking overview
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Welcome, {client.fullName || client.email}
-          </h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {isPreview ? (
-            <span
-              className={buttonVariants({
-                variant: "outline",
-                size: "sm",
-                className:
-                  "h-9 rounded-lg border-white/20 bg-white/8 px-3.5 text-white",
-              })}
-            >
-              <Pencil className="mr-1.5 h-3.5 w-3.5" />
-              Edit details
-            </span>
-          ) : (
-            <Link
-              href="/onboarding"
-              className={buttonVariants({
-                variant: "outline",
-                size: "sm",
-                className:
-                  "h-9 rounded-lg border-white/20 bg-white/8 px-3.5 text-white hover:bg-white/12",
-              })}
-            >
-              <Pencil className="mr-1.5 h-3.5 w-3.5" />
-              Edit details
-            </Link>
-          )}
-          <Button
+    <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <aside className="h-fit rounded-2xl border border-white/10 bg-[#081628]/85 p-3 text-white shadow-[0_18px_40px_rgba(0,0,0,0.28)] backdrop-blur-sm lg:sticky lg:top-24">
+        <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/45">
+          Client menu
+        </p>
+        <nav className="grid gap-1" aria-label="Client account">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = section === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSection(item.id)}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition ${
+                  active
+                    ? "bg-[#f59a1a] text-[#1a1205]"
+                    : "text-white/80 hover:bg-white/8 hover:text-white"
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {item.label}
+              </button>
+            );
+          })}
+          <button
             type="button"
-            variant="outline"
-            size="sm"
+            onClick={isPreview ? undefined : openLiveSupportChat}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-white/80 transition hover:bg-white/8 hover:text-white"
+          >
+            <Headset className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Support chat
+          </button>
+          <button
+            type="button"
             disabled={signingOut}
             onClick={() => onSignOut?.()}
-            className="h-9 rounded-lg border-white/20 bg-white/8 px-3.5 text-white hover:bg-white/12"
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-white/80 transition hover:bg-white/8 hover:text-white disabled:opacity-60"
           >
-            <LogOut className="mr-1.5 h-3.5 w-3.5" />
-            {signingOut ? "Signing out..." : "Sign out"}
-          </Button>
-        </div>
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {signingOut ? "Logging out…" : "Log out"}
+          </button>
+        </nav>
+      </aside>
+
+      <div className="min-w-0 space-y-4">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#f59a1a]/90">
+          Client banking overview
+        </p>
+        <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          Welcome, {client.fullName || client.email}
+        </h1>
       </div>
+
+      {section === "overview" ? (
+      <>
 
       <section className="overflow-hidden rounded-2xl border border-white/12 bg-[radial-gradient(circle_at_top_right,rgba(245,154,26,0.28),transparent_42%),linear-gradient(135deg,#06101f,#0b1f3a_48%,#153563)] p-6 text-white shadow-[0_20px_50px_rgba(0,0,0,0.35)] sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-5">
@@ -617,7 +642,55 @@ export function ClientAccountDashboard({
         currencyCode={primaryFiat?.code ?? "EUR"}
       />
 
+      {balances.clientNote ? (
+        <section className="rounded-2xl border border-white/10 bg-[#081628]/85 p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50">
+            Note from the team
+          </p>
+          <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-white/90">
+            {balances.clientNote}
+          </p>
+        </section>
+      ) : null}
+
+      {balances.walletAddress ? (
+        <section className="rounded-2xl border border-white/10 bg-[#081628]/85 p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50">
+            Wallet address
+          </p>
+          <p className="mt-3 break-all font-mono text-sm text-white/90">
+            {balances.walletAddress}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void handleCopyWallet()}
+            className="mt-4 border-white/20 bg-white/8 text-white hover:bg-white/12"
+          >
+            {copied ? (
+              <>
+                <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-300" />
+                Copied
+              </>
+            ) : (
+              <>
+                <Copy className="mr-1.5 h-3.5 w-3.5" />
+                Copy address
+              </>
+            )}
+          </Button>
+        </section>
+      ) : null}
+      </>
+      ) : null}
+
+      {section === "settings" ||
+      section === "profile" ||
+      section === "password" ||
+      section === "verification" ? (
       <AccountSettingsPanel
+        section={section}
         client={{
           email: client.email,
           firstName: client.firstName,
@@ -650,7 +723,9 @@ export function ClientAccountDashboard({
           onClientUpdated(patch);
         }}
       />
+      ) : null}
 
+      {section === "details" ? (
       <section className="rounded-2xl border border-white/10 bg-[#081628]/85 p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,0.28)] backdrop-blur-sm">
         <div className="flex items-center gap-2.5">
           <User className="h-4 w-4 text-[#f59a1a]" aria-hidden="true" />
@@ -692,71 +767,8 @@ export function ClientAccountDashboard({
           </div>
         </dl>
       </section>
-
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/12 bg-[linear-gradient(90deg,#0b1f3a,#1a3f6d)] p-5 text-white shadow-[0_16px_36px_rgba(0,0,0,0.28)]">
-        <div className="flex items-start gap-3.5">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f59a1a]/18 text-[#f59a1a]">
-            <Headset className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="font-display text-lg font-semibold">
-              Need help with your case?
-            </h2>
-            <p className="mt-0.5 text-sm text-white/75">
-              Chat directly with a live human support member — replies come
-              straight from our team.
-            </p>
-          </div>
-        </div>
-        <Button
-          type="button"
-          onClick={isPreview ? undefined : openLiveSupportChat}
-          className="h-10 rounded-xl bg-[#f59a1a] px-4 text-sm font-semibold text-[#1a1205] hover:bg-[#e58e12]"
-        >
-          Chat with human support
-        </Button>
-      </section>
-
-      {balances.clientNote ? (
-        <section className="rounded-2xl border border-white/10 bg-[#081628]/85 p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50">
-            Note from the team
-          </p>
-          <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-white/90">
-            {balances.clientNote}
-          </p>
-        </section>
       ) : null}
-
-      {balances.walletAddress ? (
-        <section className="rounded-2xl border border-white/10 bg-[#081628]/85 p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50">
-            Wallet address
-          </p>
-          <p className="mt-3 break-all font-mono text-sm text-white/90">
-            {balances.walletAddress}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void handleCopyWallet()}
-            className="mt-4 border-white/20 bg-white/8 text-white hover:bg-white/12"
-          >
-            {copied ? (
-              <>
-                <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-300" />
-                Copied
-              </>
-            ) : (
-              <>
-                <Copy className="mr-1.5 h-3.5 w-3.5" />
-                Copy address
-              </>
-            )}
-          </Button>
-        </section>
-      ) : null}
+      </div>
     </div>
   );
 }

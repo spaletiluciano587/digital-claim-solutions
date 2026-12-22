@@ -99,7 +99,7 @@ export default function AccountPage() {
           }}
         />
 
-        <div className="relative mx-auto w-full max-w-5xl px-4 py-8 pb-24">
+        <div className="relative mx-auto w-full max-w-6xl px-4 py-8 pb-24">
           {loading ? (
             <div className="space-y-4">
               <div className="h-40 animate-pulse rounded-2xl bg-white/8" />

@@ -47,10 +47,17 @@ function statusLabel(status: VerificationStatus) {
   return "Not verified";
 }
 
+export type AccountSettingsSection =
+  | "settings"
+  | "profile"
+  | "password"
+  | "verification";
+
 export function AccountSettingsPanel({
   client,
   onClientUpdated,
   preview,
+  section = "settings",
 }: {
   client: ClientProfile;
   onClientUpdated: (next: Partial<ClientProfile>) => void;
@@ -58,8 +65,12 @@ export function AccountSettingsPanel({
     clientId: string;
     canDownloadDocuments: boolean;
   };
+  section?: AccountSettingsSection;
 }) {
   const isPreview = Boolean(preview);
+  const showProfile = section === "settings" || section === "profile";
+  const showPassword = section === "settings" || section === "password";
+  const showVerification = section === "settings" || section === "verification";
   const [firstName, setFirstName] = useState(client.firstName);
   const [middleName, setMiddleName] = useState(client.middleName);
   const [lastName, setLastName] = useState(client.lastName);
@@ -112,8 +123,9 @@ export function AccountSettingsPanel({
   }
 
   useEffect(() => {
+    if (!showVerification) return;
     void loadDocuments();
-  }, [preview?.clientId]);
+  }, [preview?.clientId, showVerification]);
 
   function documentHref(docId: string) {
     if (!preview) return `/api/account/documents/${docId}`;
@@ -272,7 +284,13 @@ export function AccountSettingsPanel({
             Account settings
           </p>
           <h2 className="mt-1 font-display text-2xl font-semibold text-white">
-            Security, profile & verification
+            {section === "profile"
+              ? "Edit personal information"
+              : section === "password"
+                ? "Change password"
+                : section === "verification"
+                  ? "Verification"
+                  : "Security, profile & verification"}
           </h2>
         </div>
         <span
@@ -293,7 +311,13 @@ export function AccountSettingsPanel({
         </span>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      {showProfile || showPassword ? (
+      <div
+        className={
+          showProfile && showPassword ? "grid gap-4 lg:grid-cols-2" : "grid gap-4"
+        }
+      >
+        {showProfile ? (
         <form
           onSubmit={isPreview ? (e) => e.preventDefault() : handleSaveProfile}
           className="rounded-xl border border-white/10 bg-white/5 p-4"
@@ -388,7 +412,9 @@ export function AccountSettingsPanel({
             {savingProfile ? "Saving…" : "Save personal information"}
           </Button>
         </form>
+        ) : null}
 
+        {showPassword ? (
         <form
           onSubmit={isPreview ? (e) => e.preventDefault() : handleChangePassword}
           className="rounded-xl border border-white/10 bg-white/5 p-4"
@@ -448,8 +474,11 @@ export function AccountSettingsPanel({
             {savingPassword ? "Updating…" : "Update password"}
           </Button>
         </form>
+        ) : null}
       </div>
+      ) : null}
 
+      {showVerification ? (
       <div className="rounded-xl border border-white/10 bg-white/5 p-4">
         <div className="mb-3 flex items-center gap-2">
           <IdCard className="h-4 w-4 text-[#f59a1a]" />
@@ -579,6 +608,7 @@ export function AccountSettingsPanel({
           </div>
         </div>
       </div>
+      ) : null}
     </section>
   );
 }
