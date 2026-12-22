@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     [client.id],
   );
   const stored = rows[0]?.password_hash;
-  if (!stored || !verifyPassword(currentPassword, stored)) {
+  if (!stored || !(await verifyPassword(currentPassword, stored))) {
     return NextResponse.json(
       { error: "Current password is incorrect." },
       { status: 401 },
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
 
   await sql(
     "update clients set password_hash = $2, updated_at = now() where id = $1",
-    [client.id, hashPassword(newPassword)],
+    [client.id, await hashPassword(newPassword)],
   );
 
   return NextResponse.json({ ok: true });

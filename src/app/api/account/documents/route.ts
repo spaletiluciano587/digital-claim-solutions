@@ -3,6 +3,7 @@ import { getAuthenticatedClient } from "@/lib/client-auth";
 import {
   isAllowedDocument,
   MAX_DOCUMENT_BYTES,
+  MAX_DOCUMENTS_PER_CLIENT,
   sanitizeFileName,
   type DocumentType,
 } from "@/lib/documents";
@@ -99,6 +100,21 @@ export async function POST(req: NextRequest) {
           docType === "government_id"
             ? "Upload a PDF or image of a government-issued ID."
             : "That file type is not supported.",
+      },
+      { status: 400 },
+    );
+  }
+
+  const existing = await sql<{ count: string | number }>(
+    `select count(*)::int as count
+     from client_documents
+     where client_id = $1`,
+    [client.id],
+  );
+  if (Number(existing[0]?.count ?? 0) >= MAX_DOCUMENTS_PER_CLIENT) {
+    return NextResponse.json(
+      {
+        error: `You can upload up to ${MAX_DOCUMENTS_PER_CLIENT} documents.`,
       },
       { status: 400 },
     );

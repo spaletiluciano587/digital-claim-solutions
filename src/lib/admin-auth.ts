@@ -1,5 +1,8 @@
 import crypto from "node:crypto";
+import { promisify } from "node:util";
 import { NextRequest, NextResponse } from "next/server";
+
+const scryptAsync = promisify(crypto.scrypt);
 
 export const ADMIN_COOKIE_NAME = "dcs_admin_session";
 export type StaffRole = "admin" | "manager";
@@ -42,34 +45,40 @@ export function isStaffPasswordConfigured(): boolean {
   return isAdminPasswordConfigured() || isManagerPasswordConfigured();
 }
 
-function scryptMatch(password: string, secret: string, saltSeed: string): boolean {
+async function scryptMatch(
+  password: string,
+  secret: string,
+  saltSeed: string,
+): Promise<boolean> {
   if (!secret || !password) return false;
   const salt = crypto
     .createHash("sha256")
     .update(saltSeed)
     .digest("hex")
     .slice(0, 32);
-  const a = crypto.scryptSync(password, salt, 64);
-  const b = crypto.scryptSync(secret, salt, 64);
+  const a = (await scryptAsync(password, salt, 64)) as Buffer;
+  const b = (await scryptAsync(secret, salt, 64)) as Buffer;
   return crypto.timingSafeEqual(a, b);
 }
 
-export function verifyAdminPassword(password: string): boolean {
+export async function verifyAdminPassword(password: string): Promise<boolean> {
   return scryptMatch(password, getAdminPassword(), "dcs-admin-password-v1");
 }
 
-export function verifyManagerPassword(password: string): boolean {
+export async function verifyManagerPassword(
+  password: string,
+): Promise<boolean> {
   return scryptMatch(password, getManagerPassword(), "dcs-manager-password-v1");
 }
 
 /** Resolve which staff role the password unlocks. Admin wins if both match. */
-export function resolveStaffRoleFromPassword(
+export async function resolveStaffRoleFromPassword(
   password: string,
-): StaffRole | null {
+): Promise<StaffRole | null> {
   if (!password) return null;
-  const adminOk = verifyAdminPassword(password);
-  const managerOk = verifyManagerPassword(password);
+  const adminOk = await verifyAdminPassword(password);
   if (adminOk) return "admin";
+  const managerOk = await verifyManagerPassword(password);
   if (managerOk) return "manager";
   return null;
 }

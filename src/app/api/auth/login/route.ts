@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { scheduleMaintenance } from "@/lib/maintenance";
 import { createClientSessionCookie, mapClientRow } from "@/lib/client-auth";
 import {
   getRequestIpHash,
@@ -102,7 +103,12 @@ export async function POST(req: NextRequest) {
     [email],
   );
 
-  if (rows.length === 0 || !verifyPassword(password, rows[0].password_hash)) {
+  scheduleMaintenance();
+
+  if (
+    rows.length === 0 ||
+    !(await verifyPassword(password, rows[0].password_hash))
+  ) {
     return NextResponse.json(
       { error: "Invalid email or password." },
       { status: 401 },

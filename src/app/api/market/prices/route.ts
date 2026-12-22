@@ -9,13 +9,15 @@ type VsCurrency = FiatPriceKey;
 
 type PriceMap = Record<string, Partial<Record<VsCurrency, number>>>;
 
-const CACHE_TTL_MS = 8_000;
+const CACHE_TTL_MS = 30_000;
 const cache: {
   at: number;
   prices: PriceMap;
+  inflight: Promise<PriceMap> | null;
 } = {
   at: 0,
   prices: {},
+  inflight: null,
 };
 
 async function fetchLivePrices(): Promise<PriceMap> {
@@ -33,6 +35,20 @@ async function fetchLivePrices(): Promise<PriceMap> {
   return (await res.json()) as PriceMap;
 }
 
+async function loadPrices(): Promise<PriceMap> {
+  if (cache.inflight) return cache.inflight;
+  cache.inflight = fetchLivePrices()
+    .then((prices) => {
+      cache.prices = prices;
+      cache.at = Date.now();
+      return prices;
+    })
+    .finally(() => {
+      cache.inflight = null;
+    });
+  return cache.inflight;
+}
+
 export async function GET() {
   const now = Date.now();
   if (now - cache.at < CACHE_TTL_MS && Object.keys(cache.prices).length > 0) {
@@ -44,12 +60,10 @@ export async function GET() {
   }
 
   try {
-    const prices = await fetchLivePrices();
-    cache.prices = prices;
-    cache.at = now;
+    const prices = await loadPrices();
     return NextResponse.json({
       prices,
-      updatedAt: new Date(now).toISOString(),
+      updatedAt: new Date(cache.at).toISOString(),
       cached: false,
     });
   } catch {

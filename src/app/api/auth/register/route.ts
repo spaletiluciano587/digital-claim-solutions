@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeSignupIntent } from "@/lib/case-details";
 import { sql } from "@/lib/db";
+import { scheduleMaintenance } from "@/lib/maintenance";
 import { createClientSessionCookie, mapClientRow } from "@/lib/client-auth";
 import {
   generateSessionId,
@@ -102,12 +103,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  scheduleMaintenance();
+
   const clientId = generateSessionId();
-  const passwordHash = hashPassword(password);
+  const passwordHash = await hashPassword(password);
   const signupIntent = normalizeSignupIntent(payload.intent);
   const caseDetailsCompleted = signupIntent !== "case";
 
-  const inserted = await sql<{
+  const inserted: Array<{
     id: string;
     email: string;
     first_name: string;
@@ -117,8 +120,34 @@ export async function POST(req: NextRequest) {
     country: string;
     age: number | null;
     profile_completed: boolean;
+    verification_status?: string | null;
     signup_intent: string;
     case_details_completed: boolean;
+    case_amount_lost?: string | null;
+    case_approximate_dates?: string | null;
+    case_company_names?: string | null;
+    case_person_names?: string | null;
+    case_bank_names?: string | null;
+    case_crypto_exchanges?: string | null;
+  }> = await sql<{
+    id: string;
+    email: string;
+    first_name: string;
+    middle_name: string;
+    last_name: string;
+    phone: string;
+    country: string;
+    age: number | null;
+    profile_completed: boolean;
+    verification_status?: string | null;
+    signup_intent: string;
+    case_details_completed: boolean;
+    case_amount_lost?: string | null;
+    case_approximate_dates?: string | null;
+    case_company_names?: string | null;
+    case_person_names?: string | null;
+    case_bank_names?: string | null;
+    case_crypto_exchanges?: string | null;
   }>(
     `insert into clients (
        id, email, password_hash, profile_completed,
@@ -130,7 +159,21 @@ export async function POST(req: NextRequest) {
                case_amount_lost, case_approximate_dates, case_company_names,
                case_person_names, case_bank_names, case_crypto_exchanges`,
     [clientId, email, passwordHash, signupIntent, caseDetailsCompleted],
-  );
+  ).catch((error: unknown) => {
+    const code =
+      error && typeof error === "object" && "code" in error
+        ? String((error as { code?: unknown }).code)
+        : "";
+    if (code === "23505") return [];
+    throw error;
+  });
+
+  if (inserted.length === 0) {
+    return NextResponse.json(
+      { error: "Could not complete registration. Please try again." },
+      { status: 400 },
+    );
+  }
 
   const client = mapClientRow(inserted[0]);
   const res = NextResponse.json({ ok: true, client }, { status: 201 });

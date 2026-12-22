@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
     [hashToken(`admin:${ipHash}`), ipHash],
   );
 
-  const role = resolveStaffRoleFromPassword(password);
+  const role = await resolveStaffRoleFromPassword(password);
   if (!role) {
     return NextResponse.json(
       { error: "Invalid staff password." },

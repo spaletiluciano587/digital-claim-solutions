@@ -1,4 +1,5 @@
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+export const MAX_DOCUMENTS_PER_CLIENT = 20;
 
 export const GOVERNMENT_ID_MIME_TYPES = new Set([
   "application/pdf",

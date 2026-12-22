@@ -166,7 +166,7 @@ export async function POST(req: NextRequest) {
        from chat_sessions
        where created_at > now() - interval '1 minute'`,
     );
-    if (Number(recentSessions[0]?.count ?? 0) >= 60) {
+    if (Number(recentSessions[0]?.count ?? 0) >= 180) {
       return NextResponse.json(
         { error: "Too many chat sessions started. Please try again in a moment." },
         { status: 429 },

@@ -104,10 +104,12 @@ function PortfolioChartCard({
   balances,
   fiatValue,
   currencyCode,
+  fiatAssigned,
 }: {
   balances: AccountBalances;
   fiatValue: number;
   currencyCode: string;
+  fiatAssigned: boolean;
 }) {
   const gradId = useId().replace(/:/g, "");
   const [days, setDays] = useState<(typeof RANGES)[number]["days"]>(30);
@@ -137,6 +139,14 @@ function PortfolioChartCard({
 
     async function load() {
       try {
+        if (!fiatAssigned) {
+          setChartState({
+            key: chartKey,
+            series: [],
+            error: false,
+          });
+          return;
+        }
         if (cryptoHoldings.length === 0) {
           setChartState({
             key: chartKey,
@@ -148,7 +158,7 @@ function PortfolioChartCard({
 
         const seriesList = await Promise.all(
           cryptoHoldings.map(async (holding) => {
-            const url = `https://api.coingecko.com/api/v3/coins/${encodeURIComponent(holding.id)}/market_chart?vs_currency=${encodeURIComponent(vsCurrency)}&days=${days}`;
+            const url = `/api/market/chart?id=${encodeURIComponent(holding.id)}&vs=${encodeURIComponent(vsCurrency)}&days=${days}`;
             const res = await fetch(url, { signal: controller.signal });
             if (!res.ok) throw new Error(String(res.status));
             const body = (await res.json()) as { prices?: [number, number][] };
@@ -191,6 +201,7 @@ function PortfolioChartCard({
     chartKey,
     currencyCode,
     days,
+    fiatAssigned,
     fiatValue,
   ]);
 
@@ -240,13 +251,17 @@ function PortfolioChartCard({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/55">
-              Portfolio value ({currencyCode})
+              {fiatAssigned
+                ? `Portfolio value (${currencyCode})`
+                : "Portfolio value"}
             </p>
             <p className="mt-1 font-display text-3xl font-bold tracking-tight">
-              {formatFiat(currencyCode, last)}
+              {fiatAssigned ? formatFiat(currencyCode, last) : "Not assigned"}
             </p>
             <p className="mt-1 text-sm text-white/65">
-              Fiat balance for the selected range
+              {fiatAssigned
+                ? "Fiat balance for the selected range"
+                : "A fiat balance will appear here after it is assigned"}
             </p>
           </div>
           {chartStatus === "ready" && last > 0 ? (
@@ -272,6 +287,7 @@ function PortfolioChartCard({
       </div>
 
       <div className="px-6 py-5 sm:px-7">
+        {fiatAssigned ? (
         <div className="flex gap-2">
           {RANGES.map((r) => (
             <Button
@@ -290,9 +306,14 @@ function PortfolioChartCard({
             </Button>
           ))}
         </div>
+        ) : null}
 
         <div className="mt-4">
-          {chartStatus === "loading" ? (
+          {!fiatAssigned ? (
+            <p className="rounded-xl border border-dashed border-white/20 px-4 py-10 text-center text-sm text-white/60">
+              The portfolio chart will appear after a fiat balance is assigned.
+            </p>
+          ) : chartStatus === "loading" ? (
             <div className="h-56 animate-pulse rounded-xl bg-white/8" />
           ) : chartStatus === "error" || !geometry ? (
             <p className="rounded-xl border border-dashed border-white/20 px-4 py-10 text-center text-sm text-white/60">
@@ -397,7 +418,7 @@ export function ClientAccountDashboard({
     }
 
     void loadLivePrices();
-    const timer = window.setInterval(() => void loadLivePrices(), 2_000);
+    const timer = window.setInterval(() => void loadLivePrices(), 30_000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
@@ -519,12 +540,18 @@ export function ClientAccountDashboard({
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">
               {primaryFiat
                 ? `Live ${primaryFiat.code} value`
-                : "Available balance"}
+                : visibleCrypto.length > 0
+                  ? "Crypto balance"
+                  : "Available balance"}
             </p>
             <p className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
               {primaryFiat
                 ? formatFiat(primaryFiat.code, liveFiatValue)
-                : formatEur(0)}
+                : visibleCrypto.length === 1
+                  ? `${formatCryptoAmount(balances[visibleCrypto[0].field])} ${visibleCrypto[0].symbol}`
+                  : visibleCrypto.length > 1
+                    ? `${visibleCrypto.length} holdings`
+                    : formatEur(0)}
             </p>
             <p className="mt-2 text-sm text-white/70">
               {visibleCrypto.length > 0
@@ -654,6 +681,7 @@ export function ClientAccountDashboard({
         balances={balances}
         fiatValue={liveFiatValue}
         currencyCode={primaryFiat?.code ?? "EUR"}
+        fiatAssigned={Boolean(primaryFiat)}
       />
 
       {balances.clientNote ? (

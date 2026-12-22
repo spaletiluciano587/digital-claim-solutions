@@ -20,7 +20,6 @@ import {
   CRYPTO_BALANCE_ASSETS,
   EMPTY_BALANCES,
   FIAT_CURRENCIES,
-  FIAT_PRICE_KEYS,
   type FiatPriceKey,
   formatCryptoAmount,
   formatFiat,
@@ -286,14 +285,10 @@ export default function AdminPage() {
       setPricesLoading(true);
       setPricesError("");
       try {
-        const ids = CRYPTO_BALANCE_ASSETS.map((a) => a.id).join(",");
-        const res = await fetch(
-          `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=${FIAT_PRICE_KEYS.join(",")}`,
-          { cache: "no-store" },
-        );
+        const res = await fetch("/api/market/prices", { cache: "no-store" });
         if (!res.ok) throw new Error(String(res.status));
-        const body = (await res.json()) as LivePrices;
-        if (!cancelled) setLivePrices(body);
+        const body = (await res.json()) as { prices?: LivePrices };
+        if (!cancelled) setLivePrices(body.prices ?? {});
       } catch {
         if (!cancelled) {
           setPricesError(
