@@ -5,7 +5,6 @@ import {
   Bitcoin,
   Check,
   Copy,
-  Euro,
   Globe,
   Headset,
   IdCard,
@@ -84,6 +83,21 @@ export function maskAccountId(id: string) {
 
 function formatEur(value: number) {
   return formatFiat("EUR", value);
+}
+
+function fiatSymbol(code: string) {
+  switch (code) {
+    case "USD":
+      return "$";
+    case "CAD":
+      return "C$";
+    case "GBP":
+      return "£";
+    case "AUD":
+      return "A$";
+    default:
+      return "€";
+  }
 }
 
 function PortfolioChartCard({
@@ -563,8 +577,8 @@ export function ClientAccountDashboard({
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#f59a1a]/15 text-[#f59a1a]">
-                    <Euro className="h-5 w-5" aria-hidden="true" />
+                  <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#f59a1a]/15 text-sm font-bold text-[#f59a1a]">
+                    <span aria-hidden="true">{fiatSymbol(primaryFiat.code)}</span>
                   </div>
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/50">

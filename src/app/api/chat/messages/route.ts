@@ -9,6 +9,7 @@ import {
   hashToken,
   verifySameOriginWrite,
 } from "@/lib/security";
+import { getAuthenticatedClient } from "@/lib/client-auth";
 import {
   forwardVisitorMessageToTelegram,
   isTelegramConfigured,
@@ -48,10 +49,21 @@ async function getSessionByCookie(
 
 export async function GET(req: NextRequest) {
   const telegramConnected = isTelegramConfigured();
+  const client = await getAuthenticatedClient(req);
+  if (!client) {
+    return NextResponse.json({
+      authenticated: false,
+      session: null,
+      messages: [],
+      telegramConnected,
+    });
+  }
+
   const session = await getSessionByCookie(req);
 
   if (!session) {
     return NextResponse.json({
+      authenticated: true,
       session: null,
       messages: [],
       telegramConnected,
@@ -72,6 +84,7 @@ export async function GET(req: NextRequest) {
   );
 
   return NextResponse.json({
+    authenticated: true,
     session: {
       shortCode: session.short_code,
       sourcePage: session.source_page,
@@ -92,6 +105,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: "Forbidden request origin." },
       { status: 403 },
+    );
+  }
+
+  const client = await getAuthenticatedClient(req);
+  if (!client) {
+    return NextResponse.json(
+      {
+        error:
+          "Please sign in to your account to send a message to live support.",
+      },
+      { status: 401 },
     );
   }
 
@@ -158,20 +182,22 @@ export async function POST(req: NextRequest) {
     const shortCode = generateShortCode();
     const token = generateSessionToken();
 
+    const visitorName = client.fullName.trim() || client.email;
     const inserted = await sql<SessionRow>(
       `insert into chat_sessions (id, short_code, token_hash, visitor_name, visitor_email, source_page)
-       values ($1, $2, $3, 'Visitor', '', $4)
+       values ($1, $2, $3, $4, $5, $6)
        returning id, short_code, source_page`,
-      [id, shortCode, hashToken(token), sourcePage],
+      [id, shortCode, hashToken(token), visitorName, client.email, sourcePage],
     );
     session = inserted[0];
     newCookieToken = token;
   } else {
+    const visitorName = client.fullName.trim() || client.email;
     await sql(
       `update chat_sessions
-       set source_page = $2, updated_at = now()
+       set source_page = $2, visitor_name = $3, visitor_email = $4, updated_at = now()
        where id = $1`,
-      [session.id, sourcePage],
+      [session.id, sourcePage, visitorName, client.email],
     );
     session = {
       ...session,

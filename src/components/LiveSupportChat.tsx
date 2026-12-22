@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Headset, MessageCircle, Send, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 interface ChatMessage {
@@ -35,17 +36,41 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [authReady, setAuthReady] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
+
+  const checkAuth = useCallback(async () => {
+    try {
+      const res = await fetch("/api/account/me", { cache: "no-store" });
+      const data = (await res.json()) as { authenticated?: boolean };
+      const nextSignedIn = Boolean(data.authenticated);
+      setSignedIn(nextSignedIn);
+      setAuthReady(true);
+      return nextSignedIn;
+    } catch {
+      setSignedIn(false);
+      setAuthReady(true);
+      return false;
+    }
+  }, []);
 
   const fetchMessages = useCallback(async () => {
     try {
       const res = await fetch("/api/chat/messages", { cache: "no-store" });
       if (!res.ok) return;
       const data = (await res.json()) as {
+        authenticated?: boolean;
         session: ChatSessionInfo | null;
         messages: ChatMessage[];
       };
+      if (data.authenticated === false) {
+        setSignedIn(false);
+        setSession(null);
+        setMessages([]);
+        return;
+      }
       setSession(data.session);
       setMessages(data.messages);
     } catch {
@@ -55,17 +80,30 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
 
   useEffect(() => {
     if (!open) return;
+    let cancelled = false;
     const initialTimer = window.setTimeout(() => {
-      void fetchMessages();
+      void checkAuth().then((ok) => {
+        if (!cancelled && ok) void fetchMessages();
+      });
     }, 0);
     const id = window.setInterval(() => {
-      void fetchMessages();
+      void checkAuth().then((ok) => {
+        if (!cancelled && ok) void fetchMessages();
+      });
     }, 8000);
+    const onAuthChanged = () => {
+      void checkAuth().then((ok) => {
+        if (!cancelled && ok) void fetchMessages();
+      });
+    };
+    window.addEventListener("dcs:auth-changed", onAuthChanged);
     return () => {
+      cancelled = true;
       window.clearTimeout(initialTimer);
       window.clearInterval(id);
+      window.removeEventListener("dcs:auth-changed", onAuthChanged);
     };
-  }, [open, fetchMessages]);
+  }, [open, checkAuth, fetchMessages]);
 
   useEffect(() => {
     function handleOpen() {
@@ -86,6 +124,10 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
     e.preventDefault();
     const text = draft.trim();
     if (!text || sending) return;
+    if (!signedIn) {
+      setError("Please sign in to your account to send a message.");
+      return;
+    }
 
     setSending(true);
     setError("");
@@ -107,6 +149,9 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
         telegramError?: string | null;
       };
       if (!res.ok) {
+        if (res.status === 401) {
+          setSignedIn(false);
+        }
         setError(data.error || "Could not send message.");
         return;
       }
@@ -176,7 +221,39 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto bg-[#f7f9fc] px-4 py-3.5">
-            {messages.length === 0 ? (
+            {!authReady ? (
+              <div className="h-24 animate-pulse rounded-xl border border-border bg-white" />
+            ) : !signedIn ? (
+              <div className="rounded-xl border border-border bg-white p-3.5 text-sm text-muted-foreground shadow-2xs">
+                <p className="font-medium text-foreground">
+                  Sign in to message live support
+                </p>
+                <p className="mt-1 text-xs leading-relaxed">
+                  Please log in to your client account before sending a message.
+                  Live support chat is available after you sign in.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Link
+                    href="/login"
+                    className={buttonVariants({
+                      className:
+                        "h-9 rounded-lg bg-[#0b1f3a] px-3 text-sm font-semibold text-white hover:bg-[#13325c]",
+                    })}
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    href="/register"
+                    className={buttonVariants({
+                      variant: "outline",
+                      className: "h-9 rounded-lg px-3 text-sm",
+                    })}
+                  >
+                    Create account
+                  </Link>
+                </div>
+              </div>
+            ) : messages.length === 0 ? (
               <div className="rounded-xl border border-border bg-white p-3.5 text-sm text-muted-foreground shadow-2xs">
                 <p className="font-medium text-foreground">
                   Need help with a case or your account?
@@ -224,28 +301,34 @@ export function LiveSupportChat({ sourcePage }: LiveSupportChatProps) {
             </p>
           ) : null}
 
-          <form
-            onSubmit={handleSend}
-            className="flex items-center gap-2 border-t bg-white p-3"
-          >
-            <Input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder="Ask our human support team..."
-              aria-label="Message to live support"
-              maxLength={1000}
-              className="h-10 flex-1 text-sm"
-            />
-            <Button
-              type="submit"
-              size="icon"
-              disabled={sending || !draft.trim()}
-              aria-label="Send message"
-              className="h-10 w-10 shrink-0 rounded-xl bg-[#f59a1a] text-[#1a1205] hover:bg-[#e58d12]"
+          {signedIn ? (
+            <form
+              onSubmit={handleSend}
+              className="flex items-center gap-2 border-t bg-white p-3"
             >
-              <Send className="h-4 w-4" />
-            </Button>
-          </form>
+              <Input
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder="Ask our human support team..."
+                aria-label="Message to live support"
+                maxLength={1000}
+                className="h-10 flex-1 text-sm"
+              />
+              <Button
+                type="submit"
+                size="icon"
+                disabled={sending || !draft.trim()}
+                aria-label="Send message"
+                className="h-10 w-10 shrink-0 rounded-xl bg-[#f59a1a] text-[#1a1205] hover:bg-[#e58d12]"
+              >
+                <Send className="h-4 w-4" />
+              </Button>
+            </form>
+          ) : (
+            <div className="border-t bg-white px-4 py-3 text-xs text-muted-foreground">
+              Sign in to your account to send a message.
+            </div>
+          )}
         </section>
       ) : null}
 
