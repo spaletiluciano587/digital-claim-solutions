@@ -2,16 +2,63 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-
-const navLinks = [
-  { href: "/", label: "Home" },
-  { href: "/login", label: "Sign in" },
-  { href: "/register", label: "Create account" },
-];
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [signedIn, setSignedIn] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/account/me", { cache: "no-store" })
+      .then((res) => res.json() as Promise<{ authenticated?: boolean }>)
+      .then((data) => {
+        if (cancelled) return;
+        setSignedIn(Boolean(data.authenticated));
+        setAuthReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSignedIn(false);
+          setAuthReady(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  async function handleLogout() {
+    setSigningOut(true);
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+    } catch {
+      // Continue to signed-out UI even if the request fails.
+    }
+    setSignedIn(false);
+    setSigningOut(false);
+    router.push("/");
+    router.refresh();
+  }
+
+  const navLinks = signedIn
+    ? [
+        { href: "/", label: "Home" },
+        { href: "/account", label: "Account" },
+      ]
+    : [
+        { href: "/", label: "Home" },
+        { href: "/login", label: "Sign in" },
+        { href: "/register", label: "Create account" },
+      ];
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#8fb0d2]/75 bg-[#b7cce3]/95 backdrop-blur-md">
@@ -35,7 +82,10 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="flex flex-wrap items-center gap-1" aria-label="Main navigation">
+        <nav
+          className="flex flex-wrap items-center gap-1"
+          aria-label="Main navigation"
+        >
           {navLinks.map((link) => {
             const active =
               link.href === "/"
@@ -55,6 +105,16 @@ export function SiteHeader() {
               </Link>
             );
           })}
+          {authReady && signedIn ? (
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => void handleLogout()}
+              className="rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-white/80 hover:text-[#0b1f3a] disabled:opacity-60"
+            >
+              {signingOut ? "Logging out…" : "Logout"}
+            </button>
+          ) : null}
         </nav>
       </div>
     </header>
