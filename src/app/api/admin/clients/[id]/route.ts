@@ -88,7 +88,8 @@ async function loadBalances(clientId: string) {
   const rows = await sql<AccountDetailsRow>(
     `select amount_eur, amount_usd, amount_cad, amount_gbp, amount_aud,
             amount_btc, amount_eth, amount_usdt, amount_sol,
-            asset_id, asset_symbol, amount, wallet_address, client_note
+            asset_id, asset_symbol, amount, wallet_address, client_note,
+            active_balance
      from client_account_details
      where client_id = $1
      limit 1`,
@@ -179,6 +180,10 @@ export async function PATCH(
       : "";
   const clientNote =
     typeof payload.clientNote === "string" ? payload.clientNote.trim() : "";
+  const activeBalance =
+    typeof payload.activeBalance === "string"
+      ? payload.activeBalance.trim()
+      : "";
 
   if (walletAddress.length > 256) {
     return NextResponse.json(
@@ -189,6 +194,12 @@ export async function PATCH(
   if (clientNote.length > 4000) {
     return NextResponse.json(
       { error: "Note must be 4000 characters or less." },
+      { status: 400 },
+    );
+  }
+  if (activeBalance.length > 120) {
+    return NextResponse.json(
+      { error: "Active balance must be 120 characters or less." },
       { status: 400 },
     );
   }
@@ -206,6 +217,7 @@ export async function PATCH(
     amountSol: sol.value,
     walletAddress,
     clientNote,
+    activeBalance,
   };
 
   const legacy = primaryCryptoForLegacy(balances);
@@ -215,11 +227,12 @@ export async function PATCH(
     `insert into client_account_details (
        client_id, amount_eur, amount_usd, amount_cad, amount_gbp, amount_aud,
        amount_btc, amount_eth, amount_usdt, amount_sol,
-       asset_id, asset_symbol, amount, wallet_address, client_note, updated_at
+       asset_id, asset_symbol, amount, wallet_address, client_note,
+       active_balance, updated_at
      ) values (
        $1, $2, $3, $4, $5, $6,
        $7, $8, $9, $10,
-       $11, $12, $13, $14, $15, now()
+       $11, $12, $13, $14, $15, $16, now()
      )
      on conflict (client_id) do update set
        amount_eur = excluded.amount_eur,
@@ -236,6 +249,7 @@ export async function PATCH(
        amount = excluded.amount,
        wallet_address = excluded.wallet_address,
        client_note = excluded.client_note,
+       active_balance = excluded.active_balance,
        updated_at = now()`,
     [
       id,
@@ -253,6 +267,7 @@ export async function PATCH(
       legacy.amount > 0 ? legacy.amount : null,
       balances.walletAddress || null,
       balances.clientNote || null,
+      balances.activeBalance || null,
     ],
   );
 

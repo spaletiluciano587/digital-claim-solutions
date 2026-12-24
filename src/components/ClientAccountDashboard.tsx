@@ -695,6 +695,17 @@ export function ClientAccountDashboard({
         </section>
       ) : null}
 
+      {balances.activeBalance ? (
+        <section className="rounded-2xl border border-white/10 bg-[#081628]/85 p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50">
+            Active balance
+          </p>
+          <p className="mt-3 font-display text-3xl font-bold tracking-tight text-white">
+            {balances.activeBalance}
+          </p>
+        </section>
+      ) : null}
+
       {balances.walletAddress ? (
         <section className="rounded-2xl border border-white/10 bg-[#081628]/85 p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50">

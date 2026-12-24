@@ -89,6 +89,7 @@ function balancesToDraft(balances: AccountBalances) {
     amountSol: balances.amountSol ? String(balances.amountSol) : "",
     walletAddress: balances.walletAddress,
     clientNote: balances.clientNote,
+    activeBalance: balances.activeBalance,
   };
 }
 
@@ -115,6 +116,9 @@ function balanceSummary(balances: AccountBalances): string {
   for (const asset of CRYPTO_BALANCE_ASSETS) {
     const value = balances[asset.field];
     if (value > 0) parts.push(`${formatCryptoAmount(value)} ${asset.symbol}`);
+  }
+  if (balances.activeBalance) {
+    parts.push(`Active balance ${balances.activeBalance}`);
   }
   return parts.length ? parts.join(" · ") : "No amounts set";
 }
@@ -507,6 +511,7 @@ export default function AdminPage() {
           amountSol: draft.amountSol,
           walletAddress: draft.walletAddress,
           clientNote: draft.clientNote,
+          activeBalance: draft.activeBalance,
         }),
       });
       const data = (await res.json()) as {
@@ -1000,6 +1005,25 @@ export default function AdminPage() {
                     rows={4}
                     placeholder="Case update visible on the client account"
                   />
+                </label>
+
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Active balance
+                  <Input
+                    value={draft.activeBalance}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        activeBalance: e.target.value,
+                      }))
+                    }
+                    placeholder="Optional amount, for example €2,500 or 1.25 ETH"
+                    maxLength={120}
+                    className="h-10"
+                  />
+                  <span className="text-xs font-normal text-muted-foreground">
+                    Leave this empty if the client should not see Active balance.
+                  </span>
                 </label>
 
                 {selectedClient.signupIntent === "case" ||

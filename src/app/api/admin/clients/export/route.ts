@@ -91,7 +91,8 @@ export async function GET(req: NextRequest) {
             c.case_person_names, c.case_bank_names, c.case_crypto_exchanges,
             d.amount_eur, d.amount_usd, d.amount_cad, d.amount_gbp, d.amount_aud,
             d.amount_btc, d.amount_eth, d.amount_usdt, d.amount_sol,
-            d.asset_id, d.asset_symbol, d.amount, d.wallet_address, d.client_note
+            d.asset_id, d.asset_symbol, d.amount, d.wallet_address, d.client_note,
+            d.active_balance
      from clients c
      left join client_account_details d on d.client_id = c.id
      order by c.created_at desc`,
@@ -135,6 +136,7 @@ export async function GET(req: NextRequest) {
     { header: "USDT", key: "amountUsdt", width: 14 },
     { header: "SOL", key: "amountSol", width: 14 },
     { header: "Wallet address", key: "walletAddress", width: 42 },
+    { header: "Active balance", key: "activeBalance", width: 22 },
     { header: "Client note", key: "clientNote", width: 40 },
     { header: "Client ID", key: "id", width: 38 },
   ];
@@ -187,6 +189,7 @@ export async function GET(req: NextRequest) {
       amountUsdt: balances.amountUsdt || "",
       amountSol: balances.amountSol || "",
       walletAddress: balances.walletAddress,
+      activeBalance: balances.activeBalance,
       clientNote: balances.clientNote,
       id: row.id,
     });

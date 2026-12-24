@@ -32,6 +32,7 @@ export interface AccountBalances {
   amountSol: number;
   walletAddress: string;
   clientNote: string;
+  activeBalance: string;
 }
 
 export const EMPTY_BALANCES: AccountBalances = {
@@ -46,6 +47,7 @@ export const EMPTY_BALANCES: AccountBalances = {
   amountSol: 0,
   walletAddress: "",
   clientNote: "",
+  activeBalance: "",
 };
 
 export interface AccountDetailsRow {
@@ -63,6 +65,7 @@ export interface AccountDetailsRow {
   amount?: string | number | null;
   wallet_address?: string | null;
   client_note?: string | null;
+  active_balance?: string | null;
 }
 
 function toAmount(value: string | number | null | undefined): number {
@@ -86,6 +89,7 @@ export function mapDetailsRow(row?: AccountDetailsRow | null): AccountBalances {
     amountSol: toAmount(row.amount_sol),
     walletAddress: row.wallet_address?.trim() ?? "",
     clientNote: row.client_note?.trim() ?? "",
+    activeBalance: row.active_balance?.trim() ?? "",
   };
 
   // Backward compatibility with older single-crypto amount rows.

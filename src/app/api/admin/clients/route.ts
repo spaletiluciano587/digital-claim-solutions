@@ -65,7 +65,8 @@ export async function GET(req: NextRequest) {
             c.case_person_names, c.case_bank_names, c.case_crypto_exchanges,
             d.amount_eur, d.amount_usd, d.amount_cad, d.amount_gbp, d.amount_aud,
             d.amount_btc, d.amount_eth, d.amount_usdt, d.amount_sol,
-            d.asset_id, d.asset_symbol, d.amount, d.wallet_address, d.client_note
+            d.asset_id, d.asset_symbol, d.amount, d.wallet_address, d.client_note,
+            d.active_balance
      from clients c
      left join client_account_details d on d.client_id = c.id
      where c.created_at >= now() - ($1::int * interval '1 hour')
@@ -77,7 +78,8 @@ export async function GET(req: NextRequest) {
             c.case_person_names, c.case_bank_names, c.case_crypto_exchanges,
             d.amount_eur, d.amount_usd, d.amount_cad, d.amount_gbp, d.amount_aud,
             d.amount_btc, d.amount_eth, d.amount_usdt, d.amount_sol,
-            d.asset_id, d.asset_symbol, d.amount, d.wallet_address, d.client_note
+            d.asset_id, d.asset_symbol, d.amount, d.wallet_address, d.client_note,
+            d.active_balance
      from clients c
      left join client_account_details d on d.client_id = c.id
      order by c.created_at desc`,
